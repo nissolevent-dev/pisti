@@ -401,10 +401,14 @@ button,.btn,.chip{touch-action:manipulation}
       <div class="ovttl" style="margin-bottom:0">🃏 Masa Kurma — Kart Çek</div>
       <button class="btn bo bs" onclick="kartCekmeVazgec('ov-kart')">Vazgeç</button>
     </div>
+    <button class="btn bo bfw gonullu-dugme" onclick="gonulluAc()" style="font-size:.8rem;padding:7px 10px;margin-bottom:10px">🙋 Bu oyunda dışarıda kalmak isteyen var</button>
     <p style="font-size:.76rem;color:var(--tx3);margin-bottom:14px">Önce ismine tıkla, sonra bir kart seç.</p>
 
     <!-- Oyuncu listesi -->
     <div id="kart-oyuncular" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:16px"></div>
+
+    <!-- Ortak seçimi: ortak olmak istemeyen dam -->
+    <div id="kart-ortak-degil" style="display:none;margin:-6px 0 14px"></div>
 
     <!-- Kartlar -->
     <div id="kart-kartlar" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px"></div>
@@ -436,6 +440,7 @@ button,.btn,.chip{touch-action:manipulation}
       <div class="ovttl" id="6kart-baslik" style="margin-bottom:0">🃏 Kart Çek</div>
       <button class="btn bo bs" onclick="kartCekmeVazgec('ov-6kart')">Vazgeç</button>
     </div>
+    <button class="btn bo bfw gonullu-dugme" onclick="gonulluAc()" style="font-size:.8rem;padding:7px 10px;margin-bottom:10px">🙋 Bu oyunda dışarıda kalmak isteyen var</button>
     <div id="6kart-tur" style="display:none;font-size:.95rem;font-weight:700;color:var(--g1);text-align:center;margin-bottom:6px"></div>
     <p id="6kart-aciklama" style="font-size:.78rem;color:var(--tx3);margin-bottom:10px"></p>
     <div id="6kart-oyuncular" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px"></div>
@@ -452,6 +457,7 @@ button,.btn,.chip{touch-action:manipulation}
       <div class="ovttl" id="7kart-baslik" style="margin-bottom:0">🃏 Kart Çek</div>
       <button class="btn bo bs" onclick="kartCekmeVazgec('ov-7kart')">Vazgeç</button>
     </div>
+    <button class="btn bo bfw gonullu-dugme" onclick="gonulluAc()" style="font-size:.8rem;padding:7px 10px;margin-bottom:10px">🙋 Bu oyunda dışarıda kalmak isteyen var</button>
     <p id="7kart-aciklama" style="font-size:.78rem;color:var(--tx3);margin-bottom:10px"></p>
     <div id="7kart-oyuncular" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px"></div>
     <div id="7kart-kart" style="display:flex;justify-content:center;margin-bottom:14px"></div>
@@ -659,6 +665,18 @@ button,.btn,.chip{touch-action:manipulation}
     <div style="display:flex;gap:10px;justify-content:center">
       <button class="btn bp" style="min-width:100px" onclick="sirali10Cevap(true)">Evet</button>
       <button class="btn bo" style="min-width:100px" onclick="sirali10Cevap(false)">Hayır</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov-gonullu" style="z-index:1000;align-items:center">
+  <div class="ovbox" style="max-width:380px">
+    <div class="ovttl" style="margin-bottom:6px">🙋 Gönüllü dışarıda</div>
+    <p id="gonullu-aciklama" style="font-size:.8rem;color:var(--tx3);margin-bottom:12px"></p>
+    <div id="gonullu-liste" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn bo" style="flex:1" onclick="closeOv('ov-gonullu')">Vazgeç</button>
+      <button class="btn bp" style="flex:2" onclick="gonulluTamam()">Tamam — yeniden çek</button>
     </div>
   </div>
 </div>
@@ -1881,7 +1899,7 @@ function _cekSecimTemizle(tip) {
   } else if (tip === 'k') {
     if (_kSecilen && (_kAsama !== 1 || _kEslesen[_kSecilen])) _kSecilen = null;
     if (_kDamSecilen) {
-      var secmis = (_kDamKartlar || []).some(function(d) { return d.oyuncu === _kDamSecilen; });
+      var secmis = (_kDamKartlar || []).some(function(d) { return d.oyuncu === _kDamSecilen; }) || (_kOrtakDegil || []).indexOf(_kDamSecilen) >= 0;
       if (_kAsama !== 2 || secmis) _kDamSecilen = null;
     }
   } else if (tip === '4k') {
@@ -2147,7 +2165,7 @@ function _rotasyonKaydet() {
   else if (tip === '7k') data = JSON.parse(JSON.stringify(_7k));
   else if (tip === 'k') data = JSON.parse(JSON.stringify({
     _kAsama: _kAsama, _kDeste1: _kDeste1, _kDeste2: _kDeste2, _kEslesen: _kEslesen,
-    _kDamlar: _kDamlar, _kDamKartlar: _kDamKartlar,
+    _kDamlar: _kDamlar, _kDamKartlar: _kDamKartlar, _kOrtakDegil: _kOrtakDegil, _kGonullu: _kGonullu,
     _kGruplar: _kGruplar, _kGrupIdx: _kGrupIdx, _kGrupSiradaki: _kGrupSiradaki,
     _kDamYasakli: _kDamYasakli, _kDamUyari: _kDamUyari, _kIlkSecim: window._kIlkSecim || null
   }));
@@ -2186,7 +2204,7 @@ function _rotasyonDurumunuYukle() {
     h.pending = true;
   } else if (tip === 'k') {
     _kAsama = data._kAsama; _kDeste1 = data._kDeste1 || []; _kDeste2 = data._kDeste2 || []; _kEslesen = data._kEslesen || {};
-    _kDamlar = data._kDamlar || []; _kDamKartlar = data._kDamKartlar || [];
+    _kDamlar = data._kDamlar || []; _kDamKartlar = data._kDamKartlar || []; _kOrtakDegil = data._kOrtakDegil || []; _kGonullu = data._kGonullu || [];
     _kGruplar = data._kGruplar || []; _kGrupIdx = data._kGrupIdx || 0; _kGrupSiradaki = data._kGrupSiradaki || 0;
     _kDamYasakli = !!data._kDamYasakli; _kDamUyari = !!data._kDamUyari;
     window._kIlkSecim = data._kIlkSecim || null;
@@ -2547,7 +2565,8 @@ function show6KisiKartCekme() {
   }
   // Kart çekme kapalıyken aynı 6 kişiyle oynanmış oyunlar varsa ve 3 oyunluk tur
   // tamamlanmamışsa, çekiliş turun kaldığı yerden devam eder (2. veya 3. oyun).
-  var _devamTur = _6kDevamEdenTur();
+  var _devamTur = window._6kZorlaYeni ? null : _6kDevamEdenTur();
+  window._6kZorlaYeni = false;
   if (_devamTur) {
     _7k.pending = false;
     if (typeof _kPending !== 'undefined') _kPending = false;
@@ -2582,6 +2601,7 @@ function show6KisiKartCekme() {
   _6k._asama2Oyuncular = null;
   _6k._oncelik = null;
   _onUygula(_6k);
+  _gonulluUygula6(_6k);
   document.getElementById('6kart-sonuc').style.display = 'none';
   _6kListen();
   _6kRender();
@@ -2972,9 +2992,9 @@ function _cekGeriAl(tip, p) {
   } else if (tip === 'k2') {
     var dk = null;
     for (var di2 = 0; di2 < _kDamKartlar.length; di2++) if (_kDamKartlar[di2].oyuncu === p) dk = _kDamKartlar[di2];
-    if (!dk || _kAsama !== 2 || window._kIlkSecim || _kDamKartlar.length >= _kDamlar.length) return;
+    if (!dk || _kAsama !== 2 || window._kIlkSecim || _kOrtakBitti()) return;
     soru(dk.kart, function() {
-      if (_kAsama !== 2 || _kDamKartlar.indexOf(dk) < 0 || _kDamKartlar.length >= _kDamlar.length) return;
+      if (_kAsama !== 2 || _kDamKartlar.indexOf(dk) < 0 || _kOrtakBitti()) return;
       _kDamKartlar.splice(_kDamKartlar.indexOf(dk), 1);
       // Seçilen kart ve onunla birlikte engellenen aynı tipteki kart yeniden kapanır
       for (var i = 0; i < _kDeste2.length; i++) {
@@ -2988,6 +3008,7 @@ function _cekGeriAl(tip, p) {
   } else if (tip === 'k') {
     var e = _kEslesen[p];
     if (!e || _kAsama !== 1 || _kDamUyari) return false;
+    if ((_kGonullu || []).indexOf(p) >= 0) return false; // gönüllü dışarıda: değiştirmek için 🙋 düğmesi
     if (Object.keys(_kEslesen).length >= D.sess.players.length) return false;
     // Önceliğe göre otomatik dışarıda (dam) verilenler geri alınamaz
     if (_kGruplar && _kGruplar.length && !_kGruplar.some(function(g) { return g.oyuncular.indexOf(p) >= 0; })) return false;
@@ -3578,6 +3599,8 @@ function _sonElDisaridakiler() {
 function _yeniOyuncuOnceligi(koltuk, yeniSartsiz, fazSay) {
   if (!D.sessGames || !D.sessGames.length) return null;
   var players = (D.sess && D.sess.players ? D.sess.players : []).slice();
+  // Gönüllü dışarıda kalanlar zaten dışarıda: öncelik kalanlar arasında hesaplanır
+  if (_gonulluDisari && _gonulluDisari.length) players = players.filter(function(p) { return _gonulluDisari.indexOf(p) < 0; });
   if (players.length <= koltuk) return null;
   var r = _oturumDisaridaSayilari();
   var yeni = players.filter(function(p) { return !r.gorulen[p]; });
@@ -3640,6 +3663,16 @@ function _onAciklama(h) {
   var on = h._oncelik;
   if (!on || !h._aktifCekenler) return null;
   var ad = function(l) { return l.map(function(p) { return p.split(' ')[0]; }).join(', '); };
+  if (on.gonullu && on.gonullu.length) {
+    var gt = '🙋 ' + ad(on.gonullu) + ' kendi isteğiyle dışarıda. ';
+    var kalanDis = (on.disari || []).filter(function(p) { return on.gonullu.indexOf(p) < 0; });
+    if (!kalanDis.length && !(on.masa || []).length) return gt + (h._aktifCekenler.length ? 'Diğerleri kart çeker: önce ismine, sonra karta dokun.' : 'Kart çekmeye gerek yok, Tamam\'a basın.');
+    if (!kalanDis.length && !h._aktifCekenler.length) return gt + 'Diğerleri masada. Tamam\'a basın.';
+    return gt + _onAciklamaTemel(h, on, ad);
+  }
+  return _onAciklamaTemel(h, on, ad);
+}
+function _onAciklamaTemel(h, on, ad) {
   var onc = [];
   if (on.yeni && on.yeni.length) onc.push('yeni gelenler');
   if (on.sonDisari && on.sonDisari.length) onc.push('son elde dışarıda kalanlar');
@@ -3684,6 +3717,7 @@ function show7KisiKartCekme() {
   _7k._asama2Oyuncular = null;
   _7k._oncelik = null;
   _onUygula(_7k);
+  _gonulluUygula6(_7k);
   document.getElementById('7kart-sonuc').style.display = 'none';
   _7kListen();
   _7kRender();
@@ -7962,6 +7996,13 @@ function turDuzeltBasla(idx) {
   var masa = parseInt(document.getElementById('skor-masa-sel').value) || 1;
   var t = D.skorTakip && D.skorTakip['m' + masa] && D.skorTakip['m' + masa].turler[idx];
   if (!t) return;
+  if (_turDuzeltIdx === idx && _turDuzeltMasa === masa) return; // zaten bu tur düzeltiliyor
+  onaySor((idx + 1) + '. turu düzeltmek istiyor musun?', function() { _turDuzeltAc(idx, masa); });
+}
+
+function _turDuzeltAc(idx, masa) {
+  var t = D.skorTakip && D.skorTakip['m' + masa] && D.skorTakip['m' + masa].turler[idx];
+  if (!t) return;
   _turDuzeltIdx = idx; _turDuzeltMasa = masa;
   var yaz = function(id, v) { document.getElementById(id).value = v ? v : ''; };
   yaz('tur-kpts', t.k); yaz('tur-spts', t.s); yaz('tur-kpi', t.kpi); yaz('tur-spi', t.spi);
@@ -9337,7 +9378,7 @@ function saveManualSession() {
 }
 
 // ── KART ÇEKME ──
-var _kAsama=1, _kDeste1=[], _kDeste2=[], _kEslesen={}, _kDamlar=[], _kSecilen=null, _kDamSecilen=null, _kDamKartlar=[];
+var _kAsama=1, _kDeste1=[], _kDeste2=[], _kEslesen={}, _kDamlar=[], _kSecilen=null, _kDamSecilen=null, _kDamKartlar=[], _kOrtakDegil=[], _kGonullu=[];
 var _kGruplar=[], _kGrupIdx=0, _kGrupSiradaki=0, _kDamYasakli=false, _kDamUyari=false, _kPending=false;
 
 function _kShuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
@@ -9370,6 +9411,81 @@ function _kListen(){
   ov.onclick=function(e){_kFindTap(e,false);};
 }
 
+// ── GÖNÜLLÜ DIŞARIDA ──
+// 6-7-9-10 kişide biri "bu oyunda ben dışarıda kalayım" derse: o kişi kart çekmeden
+// dışarıda kalır, kalan dışarıda yerleri her zamanki gibi (öncelik + kart) belirlenir.
+// Dışarıda kalması oturumun dışarıda kalma sayısına normal şekilde eklenir.
+var _gonulluDisari = [];   // bir sonraki çekilişe uygulanacak gönüllüler
+var _gonulluSecim = [];    // seçim penceresindeki geçici liste
+function _gonulluSiniri() {
+  var n = (D.sess && D.sess.players ? D.sess.players.length : 0);
+  if (n === 6 || n === 7) return n - 4;
+  if (n === 9 || n === 10) return n - 8;
+  return 0;
+}
+function _gonulluAktifListe() {
+  var n = (D.sess && D.sess.players ? D.sess.players.length : 0);
+  if (n === 9 || n === 10) return (_kGonullu || []).slice();
+  var h = n === 6 ? _6k : n === 7 ? _7k : null;
+  return h && h._gonullu ? h._gonullu.slice() : [];
+}
+function gonulluAc() {
+  var sinir = _gonulluSiniri();
+  if (!sinir) { toast('Bu oyuncu sayısında dışarıda kalan yok.'); return; }
+  _gonulluSecim = _gonulluAktifListe();
+  document.getElementById('gonullu-aciklama').textContent =
+    'Bu oyunda kendi isteğiyle dışarıda kalacak kişiyi seç (en fazla ' + sinir + '). Dışarıda kalması sırasına sayılır. Kart çekme baştan başlar.';
+  _gonulluCiz();
+  document.getElementById('ov-gonullu').classList.add('on');
+}
+function _gonulluCiz() {
+  var html = '';
+  (D.sess.players || []).forEach(function(p, i) {
+    var sec = _gonulluSecim.indexOf(p) >= 0;
+    html += '<div onclick="_gonulluTik(' + i + ')" style="padding:9px 14px;border:2px solid ' + (sec ? 'var(--g1)' : 'var(--bd2)') + ';background:' + (sec ? 'var(--g1)' : 'var(--bg2)') + ';color:' + (sec ? '#fff' : 'var(--tx1)') + ';border-radius:8px;font-weight:700;font-size:.95rem;cursor:pointer;user-select:none;-webkit-user-select:none">' + p.split(' ')[0] + (sec ? ' ✓' : '') + '</div>';
+  });
+  document.getElementById('gonullu-liste').innerHTML = html;
+}
+function _gonulluTik(i) {
+  var p = D.sess.players[i]; if (!p) return;
+  var j = _gonulluSecim.indexOf(p);
+  if (j >= 0) _gonulluSecim.splice(j, 1);
+  else {
+    if (_gonulluSecim.length >= _gonulluSiniri()) { toast('En fazla ' + _gonulluSiniri() + ' kişi dışarıda kalabilir.'); return; }
+    _gonulluSecim.push(p);
+  }
+  _gonulluCiz();
+}
+function gonulluTamam() {
+  closeOv('ov-gonullu');
+  _gonulluDisari = _gonulluSecim.slice();
+  var n = D.sess.players.length;
+  D._rotasyonDurumu = null;
+  if (n === 9 || n === 10) { closeOv('ov-kart'); showKartCekme(); }
+  else if (n === 6) { closeOv('ov-6kart'); window._6kZorlaYeni = true; show6KisiKartCekme(); }
+  else if (n === 7) { closeOv('ov-7kart'); show7KisiKartCekme(); }
+  _gonulluDisari = [];
+  if (_gonulluSecim.length) toast(_gonulluSecim.map(function(p) { return p.split(' ')[0]; }).join(', ') + ' bu oyunda dışarıda.');
+}
+// 6/7 kişi: önceliği uyguladıktan sonra gönüllüleri kesin dışarıda yap
+function _gonulluUygula6(h) {
+  var g = (_gonulluDisari || []).filter(function(p) { return D.sess.players.indexOf(p) >= 0; });
+  h._gonullu = g.length ? g.slice() : null;
+  if (!g.length) return;
+  var digerleri = D.sess.players.filter(function(p) { return g.indexOf(p) < 0; });
+  if (!h._oncelik) {
+    var hepsiMasa = digerleri.length <= 4;
+    h._oncelik = { yeni: [], sonDisari: [], masa: hepsiMasa ? digerleri.slice() : [], disari: [], cekecek: hepsiMasa ? [] : digerleri.slice(), kalan: hepsiMasa ? 0 : 4 };
+    h._kilitliMasa = h._oncelik.masa.slice();
+    h._kilitliDisarida = [];
+    h._aktifCekenler = h._oncelik.cekecek.slice();
+    h._gerekliMasaSayisi = h._oncelik.kalan;
+  }
+  h._oncelik.gonullu = g.slice();
+  h._oncelik.disari = (h._oncelik.disari || []).concat(g);
+  h._kilitliDisarida = (h._kilitliDisarida || []).concat(g);
+}
+
 function showKartCekme(){
   if (_devamEdenCekilisVarMi('k')) {
     // Başka bir cihaz zaten bu çekilişi (aynı rastgele desteyle) başlattı —
@@ -9386,7 +9502,7 @@ function showKartCekme(){
   if (typeof _4kPending !== 'undefined') _4kPending = false;
   D._rotasyonDurumu = null;
   if (typeof guncelleRotasyonBanner === 'function') guncelleRotasyonBanner();
-  _kAsama=1; _kEslesen={}; _kDamlar=[]; _kSecilen=null; _kDamSecilen=null; _kDamKartlar=[];
+  _kAsama=1; _kEslesen={}; _kDamlar=[]; _kSecilen=null; _kDamSecilen=null; _kDamKartlar=[]; _kOrtakDegil=[]; _kGonullu=[];
   _kGruplar=[]; _kGrupIdx=0; _kGrupSiradaki=0; _kDamYasakli=false; _kDamUyari=false;
   window._kIlkSecim=null;
 
@@ -9435,6 +9551,19 @@ function showKartCekme(){
   // herkes serbest çeker.
   if(n===8){ _kGruplar=[]; _kDamYasakli=false; }
 
+  // Gönüllü dışarıda kalanlar: kart çekmeden dam (dışarıda) olur
+  _kGonullu=(_gonulluDisari||[]).filter(function(p){return players.indexOf(p)>=0;}).slice(0,Math.max(0,n-8));
+  if(_kGonullu.length){
+    _kGonullu.forEach(function(p){
+      for(var gi=0;gi<_kDeste1.length;gi++){
+        var gk=_kDeste1[gi];
+        if(gk.tip==='dam'&&!gk.acik){ gk.acik=true; _kEslesen[p]={id:gk.id,tip:gk.tip,renk:gk.renk,sembol:gk.sembol}; _kDamlar.push(p); break; }
+      }
+    });
+    _kGruplar=_kGruplar.map(function(g){return {sayi:g.sayi,oyuncular:g.oyuncular.filter(function(p){return _kGonullu.indexOf(p)<0;}),bitti:[]};}).filter(function(g){return g.oyuncular.length;});
+    if(n-_kGonullu.length<=8){ _kGruplar=[]; _kDamYasakli=false; } // başka dam kalmadı: herkes serbest çeker
+  }
+
   // Oturuma sonradan oyuncu eklendiyse (9-10 kişi): yeni gelenler ve en çok dışarıda
   // kalanlar dam çekemez (kesin masada), daha az dışarıda kalanlar doğrudan dam olur
   // (dışarıda kalır), sınırdaki eşitler serbest çeker.
@@ -9444,7 +9573,7 @@ function showKartCekme(){
   if(on && !on.masa.length && !on.disari.length) on = null; // herkes eşit: normal serbest çekiliş
   if(on){
     var damIdx=[];
-    for(var di2=0;di2<_kDeste1.length;di2++){ if(_kDeste1[di2].tip==='dam') damIdx.push(di2); }
+    for(var di2=0;di2<_kDeste1.length;di2++){ if(_kDeste1[di2].tip==='dam'&&!_kDeste1[di2].acik) damIdx.push(di2); }
     on.disari.forEach(function(p,i){
       var dk=_kDeste1[damIdx[i]];
       dk.acik=true;
@@ -9501,8 +9630,37 @@ function _kDamYasakliMi(){
 function _kTekKalanDam(){
   // Ortak seçiminde kart çekecek tek kişi kaldıysa onu döndür (isme dokunmaya gerek yok)
   if(_kAsama!==2)return null;
-  var kalan=(_kDamlar||[]).filter(function(p){return !(_kDamKartlar||[]).some(function(d){return d.oyuncu===p;});});
+  var kalan=(_kDamlar||[]).filter(function(p){return !(_kDamKartlar||[]).some(function(d){return d.oyuncu===p;}) && (_kOrtakDegil||[]).indexOf(p)<0;});
   return kalan.length===1?kalan[0]:null;
+}
+function _kOrtakBitti(){
+  return (_kDamKartlar||[]).length + (_kOrtakDegil||[]).length >= (_kDamlar||[]).length;
+}
+// Dam çeken kişi ortak olmak istemezse (ör. "dam çekersem giderim"): ortak olmadan dışarıda kalır
+function _kOrtakOlmasin(){
+  if(_kAsama!==2||window._kIlkSecim)return;
+  var p=_kDamSecilen||_kTekKalanDam();
+  if(!p){toast('Önce ortak olmak istemeyen kişinin ismine dokun.');return;}
+  var ad=p.split(' ')[0];
+  onaySor(ad+' ortak olmadan dışarıda kalsın mı?', function(){
+    if(_kAsama!==2||_kOrtakDegil.indexOf(p)>=0)return;
+    if(_kDamKartlar.some(function(d){return d.oyuncu===p;}))return;
+    _kOrtakDegil.push(p);
+    _kDamSecilen=null;
+    if(_kOrtakBitti()){ _kAsama=3; _kRender(); setTimeout(function(){_kSonuc();},1200); }
+    else _kRender();
+  });
+}
+function _kOrtakDegilGeriAl(i){
+  var p=_kOrtakDegil[i];
+  if(!p||_kAsama!==2)return;
+  onaySor(p.split(' ')[0]+' yine de ortak olsun mu? Kart seçebilir.', function(){
+    var j=_kOrtakDegil.indexOf(p);
+    if(j<0||_kAsama!==2)return;
+    _kOrtakDegil.splice(j,1);
+    _kDamSecilen=null;
+    _kRender();
+  });
 }
 
 function _kKartTik(idx){
@@ -9589,7 +9747,7 @@ function _kKartTik(idx){
       window._kIlkSecim=null;
       wasIkinciMasa=true;
     }
-    if(_kDamKartlar.length>=_kDamlar.length){
+    if(_kOrtakBitti()){
       // 9 kişi: tek dam var, ikinci masaya ortak olmak ister mi? (sadece ilk seçimde sor)
       if(!wasIkinciMasa && D.sess.players.length===9 && _kDamlar.length===1){
         _kRender();
@@ -9609,16 +9767,21 @@ function _kRender(){
   var oyDiv=document.getElementById('kart-oyuncular');
   var kartDiv=document.getElementById('kart-kartlar');
   var sonucDiv=document.getElementById('kart-sonuc');
+  var _gd=document.querySelector('#ov-kart .gonullu-dugme');
+  if(_gd)_gd.style.display=(_kAsama===1&&_gonulluSiniri()>0)?'':'none';
+  var _odGizle=document.getElementById('kart-ortak-degil');
+  if(_odGizle)_odGizle.style.display='none';
   if(_kAsama===1){
     if(baslik)baslik.textContent='🃏 Kart Çek';
     // Grup bilgisi (dam uyarısı gösterilirken grup mesajının üstüne yazmasın)
     var aciklama='Önce ismine dokun, sonra bir kart seç.';
+    var _gonOn=(_kGonullu&&_kGonullu.length)?('🙋 '+_kGonullu.map(function(x){return x.split(' ')[0];}).join(', ')+' kendi isteğiyle dışarıda. '):'';
     if(_kDamUyari){
       aciklama='⚠️ Dam çıktı! Bu dam geçersiz, kartlar karılıyor...';
     } else if(_kGruplar && _kGruplar[0] && _kGruplar[0].oncelik){
       var grupO=_kGruplar[_kGrupIdx];
       var adlar=function(l){return l.map(function(x){return x.split(' ')[0];}).join(', ');};
-      var damliO=(_kDamlar||[]).filter(function(x){return _kEslesen[x]&&_kEslesen[x].tip==='dam';});
+      var damliO=(_kDamlar||[]).filter(function(x){return _kEslesen[x]&&_kEslesen[x].tip==='dam'&&(_kGonullu||[]).indexOf(x)<0;});
       aciklama=damliO.length?(adlar(damliO)+' dışarıda kalma sırası geldiği için otomatik dışarıda (dam) — kart çekmez. '):'';
       if(grupO&&grupO.oncelik==='masa'&&_kGruplar.length>1) aciklama+=(grupO.yeniVar?'Yeni gelenler / son elde dışarıda kalanlar ve en çok':'En çok')+' dışarıda kalanlar önce çeker (dam çekemezler): ismine dokun, sonra bir kart seç.';
       else if(grupO&&grupO.oncelik==='esit') aciklama+='Eşitlik: '+adlar(grupO.oyuncular)+' kart çeker — ismine dokun, sonra bir kart seç.';
@@ -9633,6 +9796,7 @@ function _kRender(){
         aciklama='Sıra: herkes — kart seç.';
       }
     }
+    if(!_kDamUyari)aciklama=_gonOn+aciklama;
     if(aciklama_el)aciklama_el.textContent=aciklama;
     var oyHtml='';
     for(var i=0;i<D.sess.players.length;i++){
@@ -9667,7 +9831,7 @@ function _kRender(){
     if(sonucDiv)sonucDiv.style.display='none';
   } else if(_kAsama===2){
     if(baslik)baslik.textContent='🃏 Ortak Seçimi';
-    var secildi=_kDamKartlar.length;
+    var secildi=_kDamKartlar.length+_kOrtakDegil.length;
     var _tek=_kTekKalanDam();
     if(_tek)_kDamSecilen=_tek; // tek kişi kaldı: otomatik seçili
     if(aciklama_el)aciklama_el.textContent=_tek
@@ -9679,6 +9843,11 @@ function _kRender(){
       var secmis=false;
       for(var di=0;di<_kDamKartlar.length;di++){if(_kDamKartlar[di].oyuncu===p){secmis=true;break;}}
       var sel=_kDamSecilen===p;
+      var odIdx=_kOrtakDegil.indexOf(p);
+      if(odIdx>=0){
+        oyHtml+='<div onclick="_kOrtakDegilGeriAl('+odIdx+')" style="padding:10px 14px;border:2px solid var(--bd2);background:var(--bg2);color:var(--tx3);border-radius:8px;font-family:inherit;font-size:1rem;font-weight:700;display:inline-block;margin:3px;cursor:pointer;">'+p.split(' ')[0]+' <span style="font-size:.75rem">· ortak değil</span></div>';
+        continue;
+      }
       var bg=secmis?'var(--g1)':sel?'var(--g2)':'var(--bg2)';
       var col=(secmis||sel)?'#fff':'var(--tx1)';
       var brd=sel?'var(--g2)':secmis?'var(--g1)':'var(--bd2)';
@@ -9689,6 +9858,15 @@ function _kRender(){
       }
     }
     if(oyDiv)oyDiv.innerHTML=oyHtml;
+    var odDiv=document.getElementById('kart-ortak-degil');
+    if(odDiv){
+      var hedefOd=_kDamSecilen||_tek;
+      if(window._kIlkSecim){ odDiv.style.display='none'; }
+      else {
+        odDiv.style.display='block';
+        odDiv.innerHTML='<button class="btn bo bfw" onclick="_kOrtakOlmasin()" style="font-size:.85rem">🚪 '+(hedefOd?hedefOd.split(' ')[0]+' ortak olmak istemiyor':'Ortak olmak istemiyor (önce ismine dokun)')+'</button>';
+      }
+    }
     var kartHtml='';
     for(var i=0;i<_kDeste2.length;i++){
       var k=_kDeste2[i];
@@ -9719,7 +9897,8 @@ function _kRender(){
   } else if(_kAsama===3){
     if(baslik)baslik.textContent='🃏 Ortak Seçimi';
     if(aciklama_el)aciklama_el.textContent='Seçim tamamlandı.';
-    var ortaklar=_kDamKartlar.map(function(d){return d.oyuncu.split(' ')[0];}).join(', ');
+    var ortaklar=_kDamKartlar.map(function(d){return d.oyuncu.split(' ')[0];}).filter(function(x,i,a){return a.indexOf(x)===i;}).join(', ');
+    if(!ortaklar)ortaklar='Ortak yok';
     if(oyDiv)oyDiv.innerHTML='<div style="padding:10px 14px;border:2px solid var(--g1);background:var(--g1);color:#fff;border-radius:8px;font-family:inherit;font-size:1rem;font-weight:700;display:inline-block;">'+ortaklar+'</div>';
     var secilenIds=_kDamKartlar.map(function(d){return d.kart.id;});
     var kartHtml='';
@@ -9837,6 +10016,9 @@ function _kSonuc(){
     var o=_kDamKartlar.map(function(d){return d.oyuncu.split(' ')[0];}).join(', ');
     html+='<div style="margin-bottom:8px;font-size:.78rem;color:var(--tx3)">Dışarıdan ortak: <b>'+o+'</b></div>';
   }
+  if(_kOrtakDegil.length>0){
+    html+='<div style="margin-bottom:8px;font-size:.78rem;color:var(--tx3)">Ortak olmadan dışarıda: <b>'+_kOrtakDegil.map(function(p){return p.split(' ')[0];}).join(', ')+'</b></div>';
+  }
   html+='<div style="margin-bottom:6px"><b style="color:#cc0000">Masa 1 Kırmızı:</b> '+m1K.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
   html+='<div style="margin-bottom:6px"><b>Masa 1 Siyah:</b> '+m1S.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
   html+='<div style="margin-bottom:6px"><b style="color:#cc0000">Masa 2 Kırmızı:</b> '+m2K.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
@@ -9881,6 +10063,13 @@ function kartOnayla(){
     var dp=_kDamKartlar[di].oyuncu;
     D.damGecmisi[dp]=(D.damGecmisi[dp]||0)+1;
     _damlarBuOyun.push(dp);
+  }
+  // Ortak olmak istemeyen dam da bu elde dışarıda kaldı
+  for(var oi=0;oi<_kOrtakDegil.length;oi++){
+    var op=_kOrtakDegil[oi];
+    if(_damlarBuOyun.indexOf(op)>=0)continue;
+    D.damGecmisi[op]=(D.damGecmisi[op]||0)+1;
+    _damlarBuOyun.push(op);
   }
   D.damlarSonOyun = _damlarBuOyun;
 
