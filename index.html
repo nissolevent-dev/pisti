@@ -2641,7 +2641,7 @@ function _6kOyuncuTik(idx) {
     _6k.ortakSecilen = (_6k.ortakSecilen === p) ? null : p;
   } else if (_6k.asama === 3) {
     var p = _6k.disaridakiler[idx];
-    if (_6k.disOrtak[p]) return;
+    if (_6k.disOrtak[p] || (_6k.ortaksiz || []).indexOf(p) >= 0) return;
     _6k.disSecilen = (_6k.disSecilen === p) ? null : p;
   }
   _6kRender();
@@ -2677,7 +2677,7 @@ function _6kKartTik(idx) {
     _6k.disSecilen = null;
     _6kRender();
     _kartFlas('6kart-kart', k);
-    if (Object.keys(_6k.disOrtak).length === _6k.disaridakiler.length) {
+    if (_disOrtakBitti(_6k)) {
       setTimeout(function() { _6kAsamaBit3(); }, 600);
     }
   }
@@ -2763,16 +2763,17 @@ function _6kAsamaBit2() {
   _6k.deste52 = _6kDeste52();
   _6k.disOrtak = {};
   _6k.disSecilen = null;
+  _6k.ortaksiz = [];
   _6k.asama = 3;
   _6kRender();
 }
 
 function _6kAsamaBit3() {
   if (_6k.asama !== 3) return;
-  if (Object.keys(_6k.disOrtak).length < _6k.disaridakiler.length) return;
+  if (!_disOrtakBitti(_6k)) return;
   // İki dışarıdaki aynı renk mi? ("4'e 2" kuralı aktifse aynı renk çekilmesine izin verilir
-  var renkler = _6k.disaridakiler.map(function(p) { return _6k.disOrtak[p]; });
-  if (renkler[0] === renkler[1] && !D.sess.dortE2) {
+  var renkler = _6k.disaridakiler.filter(function(p) { return _6k.disOrtak[p]; }).map(function(p) { return _6k.disOrtak[p]; });
+  if (renkler.length === 2 && renkler[0] === renkler[1] && !D.sess.dortE2) {
     // Aynı renk - yeniden çek
     document.getElementById('6kart-aciklama').textContent = '⚠️ Aynı renk! Yeniden çekin.';
     _6k.disOrtak = {};
@@ -2783,6 +2784,46 @@ function _6kAsamaBit3() {
   }
   // Farklı renk (veya 4'e 2 kuralında aynı renk) - masayı kur
   setTimeout(function() { _6kMasaKur(); }, 500);
+}
+
+// ── 6/7 kişi: dışarıda kalan ortak olmak istemezse ──
+function _disOrtakBitti(h) {
+  return Object.keys(h.disOrtak || {}).length + (h.ortaksiz || []).length >= (h.disaridakiler || []).length;
+}
+function _disHedef(h) {
+  if (h.disSecilen) return h.disSecilen;
+  var kalan = (h.disaridakiler || []).filter(function(p) { return !(h.disOrtak || {})[p] && (h.ortaksiz || []).indexOf(p) < 0; });
+  return kalan.length === 1 ? kalan[0] : null;
+}
+function _disOrtaksizDugme(h, tip) {
+  if (h.asama !== 3 || _disOrtakBitti(h)) return '';
+  var hedef = _disHedef(h);
+  return '<button class="btn bo bfw" onclick="_disOrtaksiz(\'' + tip + '\')" style="font-size:.85rem">🚪 ' + (hedef ? hedef.split(' ')[0] + ' ortak olmak istemiyor' : 'Ortak olmak istemiyor (önce ismine dokun)') + '</button>';
+}
+function _disOrtaksiz(tip) {
+  var h = tip === '6k' ? _6k : _7k;
+  if (h.asama !== 3) return;
+  var p = _disHedef(h);
+  if (!p) { toast('Önce ortak olmak istemeyen kişinin ismine dokun.'); return; }
+  onaySor(p.split(' ')[0] + ' ortak olmadan dışarıda kalsın mı?', function() {
+    if (h.asama !== 3 || (h.disOrtak || {})[p]) return;
+    if (!h.ortaksiz) h.ortaksiz = [];
+    if (h.ortaksiz.indexOf(p) < 0) h.ortaksiz.push(p);
+    h.disSecilen = null;
+    if (tip === '6k') _6kRender(); else _7kRender();
+    if (_disOrtakBitti(h)) setTimeout(function() { if (tip === '6k') _6kAsamaBit3(); else _7kAsamaBit3(); }, 600);
+  });
+}
+function _disOrtaksizGeriAl(tip, i) {
+  var h = tip === '6k' ? _6k : _7k;
+  var p = (h.disaridakiler || [])[i];
+  if (!p || h.asama !== 3 || _disOrtakBitti(h)) return;
+  onaySor(p.split(' ')[0] + ' yine de ortak olsun mu? Renk çekebilir.', function() {
+    var j = (h.ortaksiz || []).indexOf(p);
+    if (j < 0 || h.asama !== 3) return;
+    h.ortaksiz.splice(j, 1);
+    if (tip === '6k') _6kRender(); else _7kRender();
+  });
 }
 
 function _6kTurYaz() {
@@ -2864,6 +2905,10 @@ function _6kRender() {
     for (var i = 0; i < _6k.disaridakiler.length; i++) {
       var p = _6k.disaridakiler[i];
       var renk = _6k.disOrtak[p];
+      if ((_6k.ortaksiz || []).indexOf(p) >= 0) {
+        oyHtml += '<div onclick="_disOrtaksizGeriAl(\'6k\',' + i + ')" style="padding:8px 4px;border:2px solid var(--bd2);background:var(--bg2);color:var(--tx3);border-radius:8px;text-align:center;font-size:.82rem;font-weight:700;cursor:pointer">' + p.split(' ')[0] + '<div style="font-size:.7rem;font-weight:600">ortak değil</div></div>';
+        continue;
+      }
       var sel = _6k.disSecilen === p;
       var bg = renk ? (renk==='K'?'#fef2f2':'var(--bg2)') : sel ? 'var(--g2)' : 'var(--bg2)';
       var col = sel ? '#fff' : renk ? (renk==='K'?'#cc0000':'#111') : 'var(--tx1)';
@@ -2873,7 +2918,7 @@ function _6kRender() {
     oyDiv.innerHTML = oyHtml;
     var active3 = !!_6k.disSecilen;
     kartDiv.innerHTML = '<div data-6kk="1" style="border:2px solid var(--bd2);border-radius:14px;padding:20px 16px;width:88px;background:var(--g1);opacity:'+(active3?'1':'0.35')+';cursor:'+(active3?'pointer':'default')+';user-select:none;-webkit-user-select:none;"><div class="kb"></div></div>';
-    aksiyonDiv.innerHTML = '';
+    aksiyonDiv.innerHTML = _disOrtaksizDugme(_6k, '6k');
   }
   _6kListen();
   _rotasyonKaydet();
@@ -3381,7 +3426,10 @@ function _6kMasaKur() {
   D.round.masa2active = false;
   D.round.partners = {};
 
+  var _ortaksiz = (_6k.ortaksiz || []).slice();
+  D.round.ortaksizDisarida = _ortaksiz.length ? { turId: D.round.turId, liste: _ortaksiz } : null;
   _6k.disaridakiler.forEach(function(p) {
+    if (_ortaksiz.indexOf(p) >= 0) return; // ortak olmak istemedi
     var renk = _6k.disOrtak[p];
     if (renk === 'K') {
       D.round.partners[p] = { m1: 'A', m2: null };
@@ -3757,7 +3805,7 @@ function _7kOyuncuTik(idx) {
     _7k.ortakSecilen = (_7k.ortakSecilen === p) ? null : p;
   } else if (_7k.asama === 3) {
     var p = _7k.disaridakiler[idx];
-    if (_7k.disOrtak[p]) return;
+    if (_7k.disOrtak[p] || (_7k.ortaksiz || []).indexOf(p) >= 0) return;
     _7k.disSecilen = (_7k.disSecilen === p) ? null : p;
   }
   _7kRender();
@@ -3793,7 +3841,7 @@ function _7kKartTik(idx) {
     _7k.disSecilen = null;
     _7kRender();
     _kartFlas('7kart-kart', k);
-    if (Object.keys(_7k.disOrtak).length === _7k.disaridakiler.length) {
+    if (_disOrtakBitti(_7k)) {
       setTimeout(function() { _7kAsamaBit3(); }, 600);
     }
   }
@@ -3882,18 +3930,19 @@ function _7kAsamaBit2() {
   _7k.deste52 = _6kDeste52();
   _7k.disOrtak = {};
   _7k.disSecilen = null;
+  _7k.ortaksiz = [];
   _7k.asama = 3;
   _7kRender();
 }
 
 function _7kAsamaBit3() {
   if (_7k.asama !== 3) return;
-  if (Object.keys(_7k.disOrtak).length < _7k.disaridakiler.length) return;
+  if (!_disOrtakBitti(_7k)) return;
   // Dışarıdaki 3 kişi renk çekti — 3'ü birden aynı renk olamaz
-  var renkler = _7k.disaridakiler.map(function(p) { return _7k.disOrtak[p]; });
-  var hepsiAyni = renkler.every(function(r) { return r === renkler[0]; });
+  var renkler = _7k.disaridakiler.filter(function(p) { return _7k.disOrtak[p]; }).map(function(p) { return _7k.disOrtak[p]; });
+  var hepsiAyni = renkler.length >= 2 && renkler.every(function(r) { return r === renkler[0]; });
   if (hepsiAyni) {
-    document.getElementById('7kart-aciklama').textContent = '⚠️ Üçü de aynı renk! Yeniden çekin.';
+    document.getElementById('7kart-aciklama').textContent = renkler.length === 3 ? '⚠️ Üçü de aynı renk! Yeniden çekin.' : '⚠️ Aynı renk! Yeniden çekin.';
     _7k.disOrtak = {};
     _7k.disSecilen = null;
     _7k.deste52 = _6kDeste52();
@@ -3973,6 +4022,10 @@ function _7kRender() {
     for (var i = 0; i < _7k.disaridakiler.length; i++) {
       var p = _7k.disaridakiler[i];
       var renk = _7k.disOrtak[p];
+      if ((_7k.ortaksiz || []).indexOf(p) >= 0) {
+        oyHtml += '<div onclick="_disOrtaksizGeriAl(\'7k\',' + i + ')" style="padding:8px 4px;border:2px solid var(--bd2);background:var(--bg2);color:var(--tx3);border-radius:8px;text-align:center;font-size:.82rem;font-weight:700;cursor:pointer">' + p.split(' ')[0] + '<div style="font-size:.7rem;font-weight:600">ortak değil</div></div>';
+        continue;
+      }
       var sel = _7k.disSecilen === p;
       var bg = renk ? (renk==='K'?'#fef2f2':'var(--bg2)') : sel ? 'var(--g2)' : 'var(--bg2)';
       var col = sel ? '#fff' : renk ? (renk==='K'?'#cc0000':'#111') : 'var(--tx1)';
@@ -3982,7 +4035,7 @@ function _7kRender() {
     oyDiv.innerHTML = oyHtml;
     var active3 = !!_7k.disSecilen;
     kartDiv.innerHTML = '<div data-7kk="1" style="border:2px solid var(--bd2);border-radius:14px;padding:20px 16px;width:88px;background:var(--g1);opacity:'+(active3?'1':'0.35')+';cursor:'+(active3?'pointer':'default')+';user-select:none;-webkit-user-select:none;"><div class="kb"></div></div>';
-    aksiyonDiv.innerHTML = '';
+    aksiyonDiv.innerHTML = _disOrtaksizDugme(_7k, '7k');
   }
   _7kListen();
   _rotasyonKaydet();
@@ -4295,7 +4348,10 @@ function _7kMasaKur() {
   D.round.masa2active = false;
   D.round.partners = {};
 
+  var _ortaksiz = (_7k.ortaksiz || []).slice();
+  D.round.ortaksizDisarida = _ortaksiz.length ? { turId: D.round.turId, liste: _ortaksiz } : null;
   _7k.disaridakiler.forEach(function(p) {
+    if (_ortaksiz.indexOf(p) >= 0) return; // ortak olmak istemedi
     var renk = _7k.disOrtak[p];
     if (renk === 'K') {
       D.round.partners[p] = { m1: 'A', m2: null };
@@ -10040,6 +10096,7 @@ function kartOnayla(){
   D.round.masa2={A:g.m2K.slice(),B:g.m2S.slice()};
   D.round.masa1active=true; D.round.masa2active=true; D.round.partners={};
   D.round.turId = Date.now(); // bu turdaki oyunları tanımak için (her oyun roundSnapshot'ında saklanır)
+  D.round.ortaksizDisarida = (_kOrtakDegil && _kOrtakDegil.length) ? { turId: D.round.turId, liste: _kOrtakDegil.slice() } : null;
   D.siraliMod=false; D.siraliSira=[]; D.siraliOyunIdx=0; D.sirali10=false;
   _siraliSira=[]; _siraliOyunIdx=0;
 
@@ -10064,13 +10121,7 @@ function kartOnayla(){
     D.damGecmisi[dp]=(D.damGecmisi[dp]||0)+1;
     _damlarBuOyun.push(dp);
   }
-  // Ortak olmak istemeyen dam da bu elde dışarıda kaldı
-  for(var oi=0;oi<_kOrtakDegil.length;oi++){
-    var op=_kOrtakDegil[oi];
-    if(_damlarBuOyun.indexOf(op)>=0)continue;
-    D.damGecmisi[op]=(D.damGecmisi[op]||0)+1;
-    _damlarBuOyun.push(op);
-  }
+  // Ortak olmak istemeyen dam dışarıda kalmış SAYILMAZ (damGecmisi/damlarSonOyun'a eklenmez)
   D.damlarSonOyun = _damlarBuOyun;
 
   closeOv('ov-kart');
