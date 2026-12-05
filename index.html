@@ -3324,6 +3324,19 @@ function _6kKartTikY1() {
   _kartFlas('6kart-kart', k);
 }
 
+// Kart çekmeyen ama durumu kesin olanları da (masada / dışarıda) listede göster
+function _y1KesinKutular(h, cekenler) {
+  var html = '';
+  var masa = (h._oncekiDisarida || []).concat(h._y1OnKalan || []);
+  var disari = (h._zorunluDisarida || []).concat(h._azDisarida || []);
+  (D.sess.players || []).forEach(function(p) {
+    if (cekenler.indexOf(p) >= 0) return;
+    if (masa.indexOf(p) >= 0) html += _onKilitliKutu(p, 'masa');
+    else if (disari.indexOf(p) >= 0) html += _onKilitliKutu(p, 'disari');
+  });
+  return html;
+}
+
 function _6kRenderY1() {
   _6kTurYaz();
   var baslik = document.getElementById('6kart-baslik');
@@ -3345,6 +3358,7 @@ function _6kRenderY1() {
     var lbl = _cekEtiket(p.split(' ')[0], esl);
     oyHtml += '<div '+ (!esl?'data-6kp="'+i+'"':'onclick="_cekGeriAl(\'6k\',D.sess.players['+D.sess.players.indexOf(p)+'])"')+' style="padding:8px 4px;border:2px solid '+(sel?'var(--g2)':esl?'var(--g1)':'var(--bd2)')+';background:'+bg+';color:'+col+';border-radius:8px;text-align:center;font-size:.82rem;font-weight:600;cursor:'+(esl?'default':'pointer')+';user-select:none;-webkit-user-select:none;">'+lbl+'</div>';
   }
+  oyHtml += _y1KesinKutular(_6k, oyuncular);
   oyDiv.innerHTML = oyHtml;
   var active = !!_6k.secilen;
   kartDiv.innerHTML = '<div data-6kk="1" style="border:2px solid var(--bd2);border-radius:14px;padding:20px 16px;width:88px;background:var(--g1);opacity:'+(active?'1':'0.35')+';cursor:'+(active?'pointer':'default')+';user-select:none;-webkit-user-select:none;"><div class="kb"></div></div>';
@@ -4269,6 +4283,7 @@ function _7kRenderY1() {
     var lbl = _cekEtiket(p.split(' ')[0], esl);
     oyHtml += '<div '+ (!esl?'data-7kp="'+i+'"':'onclick="_cekGeriAl(\'7k\',D.sess.players['+D.sess.players.indexOf(p)+'])"')+' style="padding:8px 4px;border:2px solid '+(sel?'var(--g2)':esl?'var(--g1)':'var(--bd2)')+';background:'+bg+';color:'+col+';border-radius:8px;text-align:center;font-size:.82rem;font-weight:600;cursor:'+(esl?'default':'pointer')+';user-select:none;-webkit-user-select:none;">'+lbl+'</div>';
   }
+  oyHtml += _y1KesinKutular(_7k, oyuncular);
   oyDiv.innerHTML = oyHtml;
   var active = !!_7k.secilen;
   kartDiv.innerHTML = '<div data-7kk="1" style="border:2px solid var(--bd2);border-radius:14px;padding:20px 16px;width:88px;background:var(--g1);opacity:'+(active?'1':'0.35')+';cursor:'+(active?'pointer':'default')+';user-select:none;-webkit-user-select:none;"><div class="kb"></div></div>';
@@ -7591,8 +7606,41 @@ function showSkorTakip() {
   document.getElementById('ov-skor').classList.add('on');
 }
 
+// Dağıtıcı sırası tur sayısından hesaplanır: sıra = (tur sayısı - baz) mod n.
+// Böylece iki masa / iki cihaz aynı anda yazsa da sıra kaymaz; tur eklenince ilerler, silinince geri gelir.
+function _dagTurSayisi(masa) {
+  var st = D.skorTakip && D.skorTakip['m' + masa];
+  return (st && st.turler) ? st.turler.length : 0;
+}
+function _dagIdxHesapla(masa) {
+  var d = D.dagitici || {};
+  var n = (d[masa + '_sira'] || []).length;
+  if (!n) return 0;
+  if (d[masa + '_baz'] == null) return (d[masa + '_idx'] || 0) % n;
+  return (((_dagTurSayisi(masa) - d[masa + '_baz']) % n) + n) % n;
+}
+function _dagYaz(masa, alanlar) {
+  if (!D.dagitici) D.dagitici = {};
+  var upd = {};
+  for (var k in alanlar) { D.dagitici[masa + '_' + k] = alanlar[k]; upd[masa + '_' + k] = alanlar[k]; }
+  savingDagitici = true;
+  REF.child('dagitici').update(upd).then(function(){savingDagitici=false;}).catch(function(){savingDagitici=false;});
+}
+// Turlar sıfırlanırken o anki dağıtıcı korunsun
+function _dagBazKoru(masa, yeniTurSayisi) {
+  var d = D.dagitici || {};
+  var n = (d[masa + '_sira'] || []).length;
+  if (!n) return;
+  var idx = _dagIdxHesapla(masa);
+  _dagYaz(masa, { baz: yeniTurSayisi - idx, idx: idx });
+}
+
 function renderDagitici(masa) {
   var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  if (D.dagitici && D.dagitici[masa + '_sira'] && D.dagitici[masa + '_sira'].length) {
+    _dagiticiSira = D.dagitici[masa + '_sira'].slice();
+    _dagiticiIdx = _dagIdxHesapla(masa);
+  }
   // Dışarıdan ortakları hariç tut
   var partnerSet = {};
   if (D.round && D.round.partners) {
@@ -7677,9 +7725,10 @@ function setSiraBtn(idx) {
   // Tüm oyuncular seçildiyse Firebase'e kaydet
   if (_dagiticiSira.length === _dagiticiPlayers.length) {
     _dagiticiIdx = 0;
-    D.dagitici[masa + '_idx'] = 0;
-    savingDagitici = true;
-    REF.child('dagitici').set(D.dagitici).then(function(){savingDagitici=false;}).catch(function(){savingDagitici=false;});
+    _dagYaz(masa, { sira: _dagiticiSira.slice(), idx: 0, baz: _dagTurSayisi(masa) });
+  } else {
+    // sıra yeniden seçiliyor: eski baz geçersiz
+    if (D.dagitici) delete D.dagitici[masa + '_baz'];
   }
   renderDagitici(masa);
 }
@@ -7970,16 +8019,17 @@ function addTur() {
     toast(no + '. tur düzeltildi');
     return;
   }
+  // Eski kayıtta baz yoksa (güncellemeden önce başlamış oyun) şimdiki dağıtıcıdan baz oluştur
+  var _dsira = D.dagitici && D.dagitici[masa + '_sira'];
+  var _bazEksik = _dsira && _dsira.length && D.dagitici[masa + '_baz'] == null;
+  var _eskiIdx = _bazEksik ? _dagIdxHesapla(masa) : 0;
+  var _eskiLen = D.skorTakip[key].turler.length;
   D.skorTakip[key].turler.push(tur);
-  // Dağıtıcı sırasını ilerlet
-  if (_dagiticiSira && _dagiticiSira.length > 0) {
-    _dagiticiIdx = (_dagiticiIdx + 1) % _dagiticiSira.length;
-    var masa2 = parseInt(document.getElementById('skor-masa-sel').value) || 1;
-    if (!D.dagitici) D.dagitici = {};
-    D.dagitici[masa2 + '_idx'] = _dagiticiIdx;
-    savingDagitici = true;
-    REF.child('dagitici').set(D.dagitici).then(function(){savingDagitici=false;}).catch(function(){savingDagitici=false;});
-    renderDagitici(masa2);
+  // Dağıtıcı tur sayısından hesaplanır (tur eklenince kendiliğinden ilerler)
+  if (_dsira && _dsira.length) {
+    if (_bazEksik) _dagYaz(masa, { baz: _eskiLen - _eskiIdx });
+    _dagYaz(masa, { idx: _dagIdxHesapla(masa) });
+    renderDagitici(masa);
   }
   saveSkorTakip(masa);
 
@@ -8091,14 +8141,15 @@ function delTur(idx) {
       httbSoruldeIsaretle(masa, false);
     }
     if (_turDuzeltIdx !== null) _turDuzeltBitir();
+    var _dsira2 = D.dagitici && D.dagitici[masa + '_sira'];
+    if (_dsira2 && _dsira2.length && D.dagitici[masa + '_baz'] == null) {
+      // eski kayıt: baz oluştur (silmeden önceki tur sayısıyla)
+      _dagYaz(masa, { baz: (D.skorTakip['m'+masa].turler.length) - _dagIdxHesapla(masa) });
+    }
     D.skorTakip['m'+masa].turler.splice(idx, 1);
-    // Dağıtıcı sırasını geri al
-    if (_dagiticiSira && _dagiticiSira.length > 0) {
-      _dagiticiIdx = ((_dagiticiIdx - 1) + _dagiticiSira.length) % _dagiticiSira.length;
-      if (!D.dagitici) D.dagitici = {};
-      D.dagitici[masa + '_idx'] = _dagiticiIdx;
-      savingDagitici = true;
-      REF.child('dagitici').set(D.dagitici).then(function(){savingDagitici=false;}).catch(function(){savingDagitici=false;});
+    // Dağıtıcı tur sayısından hesaplanır: tur silinince kendiliğinden bir geri gelir
+    if (_dsira2 && _dsira2.length) {
+      _dagYaz(masa, { idx: _dagIdxHesapla(masa) });
       renderDagitici(masa);
     }
     saveSkorTakip(masa);
@@ -8113,6 +8164,7 @@ function resetSkor() {
   var masa = parseInt(document.getElementById('skor-masa-sel').value) || 1;
   if (!confirm('Bu masanın skor takibini sıfırla?')) return;
   if (!D.skorTakip) D.skorTakip = {};
+  _dagBazKoru(masa, 0);
   D.skorTakip['m' + masa] = {turler:[]};
   saveSkorTakip(masa);
   renderSkorTakip();
@@ -8223,6 +8275,7 @@ function _bitirOyunOnay(masa) {
   var savedTurler = turler.slice();
 
   // Skor takibini sıfırla
+  _dagBazKoru(masa, 0);
   D.skorTakip['m'+masa] = {turler:[]};
   saveSkorTakip(masa);
   closeOv('ov-skor');
