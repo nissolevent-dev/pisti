@@ -7555,7 +7555,7 @@ function renderStat() {
         '<div class="psrow"><span>Maglubiyet</span><span class="psval">' + d.l + '</span></div>' +
         '<div class="psrow"><span>Pişti</span><span class="psval">' + d.pi + '</span></div>' +
         '<div class="psrow"><span>Para</span><span class="psval ' + (m>0?'pos':m<0?'neg':'') + '">' + (m>=0?'+':'') + 'TL' + Math.abs(m) + '</span></div>' +
-        partnerInfo + '</div></div>';
+        partnerInfo + '<div class="pe-kutu">' + (_acik ? _paraEgrisiHtml(p, games) : '') + '</div></div></div>';
     }
     spEl.innerHTML = html;
   }
@@ -7601,11 +7601,81 @@ function renderStat() {
 
 var _acikOyuncu = {}, _acikOturum = {}, _oyunGruplari = {};
 
+// ── OYUNCU PARA DURUMU EĞRİSİ (başlangıç bakiyesi + haftalık birikim) ──
+var _peSay = 0;
+var _AYK = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+function _paraEgrisiVeri(p, games) {
+  var h = {};
+  games.forEach(function(g) {
+    if (!g || !g.date || !g.payMap || g.payMap[p] === undefined) return;
+    var t = g.date.split('.'); var d = new Date(+t[2], +t[1] - 1, +t[0]);
+    var gun = (d.getDay() + 6) % 7; d.setDate(d.getDate() - gun);
+    var k = d.getTime();
+    h[k] = (h[k] || 0) + (g.payMap[p] || 0);
+  });
+  var bas = (D.initialLdg && D.initialLdg[p]) || 0;
+  var ks = Object.keys(h).map(Number).sort(function(a, b) { return a - b; });
+  if (!ks.length) return null;
+  var nok = [{ t: ks[0] - 1, v: bas, d: new Date(ks[0]) }], top = bas;
+  ks.forEach(function(k) { top += h[k]; nok.push({ t: k + 6 * 864e5, v: top, d: new Date(k + 6 * 864e5) }); });
+  return { bas: bas, nok: nok };
+}
+function _paraEgrisiHtml(p, games) {
+  var r = _paraEgrisiVeri(p, games); if (!r) return '';
+  var n = r.nok, W = 320, H = 170, ust = 16, alt = 22, sol = 4, sag = 4;
+  var vs = n.map(function(x) { return x.v; }).concat([0]);
+  var mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), pay = (mx - mn) * 0.08 || 1; mn -= pay; mx += pay;
+  var t0 = n[0].t, t1 = n[n.length - 1].t;
+  var X = function(t) { return sol + (W - sol - sag) * (t - t0) / ((t1 - t0) || 1); };
+  var Y = function(v) { return ust + (H - ust - alt) * (mx - v) / (mx - mn); };
+  var f = function(v) { return (v >= 0 ? '+' : '–') + 'TL' + Math.abs(v); };
+  var yol = n.map(function(x, i) { return (i ? 'L' : 'M') + X(x.t).toFixed(1) + ' ' + Y(x.v).toFixed(1); }).join(' ');
+  var son = n[n.length - 1], ilk = n[0];
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">';
+  svg += '<defs><linearGradient id="pe-g' + (++_peSay) + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--g1)" stop-opacity=".25"/><stop offset="1" stop-color="var(--g1)" stop-opacity="0"/></linearGradient></defs>';
+  svg += '<line x1="0" x2="' + W + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="var(--bd2)" stroke-dasharray="3 3"/>';
+  svg += '<text x="' + (W - 2) + '" y="' + (Y(0) - 3) + '" text-anchor="end" font-size="7.5" fill="var(--tx3)">0</text>';
+  svg += '<path d="' + yol + ' L' + X(son.t).toFixed(1) + ' ' + (H - alt) + ' L' + X(ilk.t).toFixed(1) + ' ' + (H - alt) + ' Z" fill="url(#pe-g' + _peSay + ')"/>';
+  svg += '<path d="' + yol + '" fill="none" stroke="var(--g1)" stroke-width="2" stroke-linejoin="round"/>';
+  // en yüksek / en düşük
+  var eY = n.reduce(function(a, x) { return x.v > a.v ? x : a; }), eD = n.reduce(function(a, x) { return x.v < a.v ? x : a; });
+  [[eY, -5, 'var(--win)'], [eD, 11, 'var(--lose)']].forEach(function(o) {
+    var x = o[0]; if (x === son || x === ilk) return;
+    svg += '<circle cx="' + X(x.t) + '" cy="' + Y(x.v) + '" r="2.5" fill="' + o[2] + '"/>';
+    svg += '<text x="' + Math.min(W - 30, Math.max(30, X(x.t))) + '" y="' + (Y(x.v) + o[1]) + '" text-anchor="middle" font-size="8" font-weight="700" fill="' + o[2] + '">' + f(x.v) + '</text>';
+  });
+  svg += '<circle cx="' + X(ilk.t) + '" cy="' + Y(ilk.v) + '" r="3" fill="var(--tx3)"/>';
+  svg += '<circle cx="' + X(son.t) + '" cy="' + Y(son.v) + '" r="3.5" fill="var(--g1)"/>';
+  // x ekseni: ay başları
+  var d = new Date(ilk.d.getFullYear(), ilk.d.getMonth() + 1, 1);
+  while (d.getTime() <= t1) {
+    var x = X(d.getTime());
+    svg += '<line x1="' + x + '" x2="' + x + '" y1="' + (H - alt) + '" y2="' + (H - alt + 3) + '" stroke="var(--bd2)"/>';
+    svg += '<text x="' + x + '" y="' + (H - 8) + '" text-anchor="middle" font-size="8" fill="var(--tx3)">' + _AYK[d.getMonth()] + '</text>';
+    d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  }
+  svg += '</svg>';
+  var tarih = function(x) { return x.d.getDate() + ' ' + _AYK[x.d.getMonth()]; };
+  return '<div style="border-top:1px solid var(--bd);margin-top:6px;padding-top:8px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px">' +
+      '<span style="font-size:.78rem;font-weight:700;color:var(--tx2)">Para durumu</span>' +
+      '<span style="font-size:.78rem;font-weight:700;color:' + (son.v >= 0 ? 'var(--win)' : 'var(--lose)') + '">Şu an ' + f(son.v) + '</span></div>' +
+    svg +
+    '<div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--tx3);margin-top:2px">' +
+      '<span>Başlangıç: <b>' + f(r.bas) + '</b></span>' +
+      '<span>Zirve: <b style="color:var(--win)">' + f(eY.v) + '</b> (' + tarih(eY) + ')</span></div>' +
+  '</div>';
+}
+
 function _oyuncuAcKapat(el) {
   var p = decodeURIComponent(el.getAttribute('data-oyuncu'));
   _acikOyuncu[p] = !_acikOyuncu[p];
   var d = el.parentNode.querySelector('.ps-detay'), ok = el.querySelector('.ok-ok');
   if (d) d.style.display = _acikOyuncu[p] ? 'block' : 'none';
+  if (d && _acikOyuncu[p]) {
+    var pe = d.querySelector('.pe-kutu');
+    if (pe && !pe.innerHTML) { try { pe.innerHTML = _paraEgrisiHtml(p, D.allGames || []); } catch (e) {} }
+  }
   if (ok) ok.textContent = _acikOyuncu[p] ? '▴' : '▾';
   el.style.paddingBottom = _acikOyuncu[p] ? '8px' : '0';
   el.style.borderBottom = _acikOyuncu[p] ? '' : 'none';
