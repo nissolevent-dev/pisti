@@ -132,6 +132,7 @@ button,.btn,.chip{touch-action:manipulation}
 .kb::before,.kb-sm::before{content:"";position:absolute;left:5px;top:5px;right:5px;bottom:5px;border:2px solid #a41e46;border-radius:2px;background-color:#a41e46;background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScyMCcgaGVpZ2h0PScyMCc+CjxyZWN0IHdpZHRoPScyMCcgaGVpZ2h0PScyMCcgZmlsbD0nI2E0MWU0NicvPgo8cGF0aCBkPSdNMCAxMCBMMTAgMCBMMjAgMTAgTDEwIDIwIFonIGZpbGw9J25vbmUnIHN0cm9rZT0nI2ZmZmZmZicgc3Ryb2tlLXdpZHRoPScxLjEnLz4KPGNpcmNsZSBjeD0nMTAnIGN5PScxMCcgcj0nMS42JyBmaWxsPScjZmZmZmZmJy8+CjxjaXJjbGUgY3g9JzAnIGN5PScwJyByPScxLjEnIGZpbGw9JyNmZmZmZmYnLz4KPGNpcmNsZSBjeD0nMjAnIGN5PScwJyByPScxLjEnIGZpbGw9JyNmZmZmZmYnLz4KPGNpcmNsZSBjeD0nMCcgY3k9JzIwJyByPScxLjEnIGZpbGw9JyNmZmZmZmYnLz4KPGNpcmNsZSBjeD0nMjAnIGN5PScyMCcgcj0nMS4xJyBmaWxsPScjZmZmZmZmJy8+Cjwvc3ZnPg==);background-repeat:repeat;background-size:10px 10px}
 [id="6kart-oyuncular"]>div,[id="7kart-oyuncular"]>div,[id="4kart-oyuncular"]>div,#sirali-oyuncular>div{display:flex;align-items:center;justify-content:center;flex-direction:column}
 .kb-sm::before{left:4px;top:4px;right:4px;bottom:4px;border-width:1.5px;background-size:7px 7px}
+#kart-oyuncular>div{min-width:0;padding-left:4px!important;padding-right:4px!important;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -230,6 +231,7 @@ button,.btn,.chip{touch-action:manipulation}
     <div style="display:flex;gap:2px;background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:3px;margin-bottom:12px">
       <button id="mtab1" class="btn bp bfw" style="border-radius:8px;font-size:.8rem" onclick="switchMasa(1)">Masa 1</button>
       <button id="mtab2" class="btn bo bfw" style="border-radius:8px;font-size:.8rem" onclick="switchMasa(2)">Masa 2</button>
+      <button id="mtab3" class="btn bo bfw" style="border-radius:8px;font-size:.8rem;display:none" onclick="switchMasa(3)">Masa 3</button>
       <button id="mtab-skor" class="btn bo bfw" style="border-radius:8px;font-size:.8rem;background:#fffbf0;border-color:#e8c96a;color:#8a6010" onclick="showSkorTakip()">📊 Skor</button>
     </div>
 
@@ -304,6 +306,42 @@ button,.btn,.chip{touch-action:manipulation}
       <div class="row">
         <button class="btn bp" id="save-btn-2" onclick="saveGame(2)" disabled style="opacity:.45;cursor:not-allowed">Kaydet</button>
         <button class="btn bo" onclick="clearEntry(2)">Temizle</button>
+      </div>
+      </div>
+    </div>
+    <!-- Masa 3 formu -->
+    <div id="masa3-form" class="card" style="display:none">
+      <div class="ctitle" id="lbl-m3">Masa 3</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px">
+        <div id="lbl-m3A" style="font-size:.72rem;font-weight:700;color:#cc0000;line-height:1.3;min-height:2.6em;display:flex;align-items:flex-end;padding-bottom:6px">Kırmızı Takım</div>
+        <div id="lbl-m3B" style="font-size:.72rem;font-weight:700;color:#111;line-height:1.3;min-height:2.6em;display:flex;align-items:flex-end;padding-bottom:6px">Siyah Takım</div>
+      </div>
+      <!-- Skorbord: Skor ekranından girilen turların anlık toplamı -->
+      <div id="sb-m3" onclick="activeMasa=3;showSkorTakip()" style="cursor:pointer"></div>
+      <!-- Eski elle giriş alanı: artık gösterilmiyor (oyun kaydı arka planda bu alanları kullanıyor) -->
+      <div style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px">
+        <div>
+          <label>Puan</label>
+          <input class="bnum" type="number" id="m3-Apts" placeholder="0" oninput="updatePrev(3)">
+          <label style="margin-top:8px">Pişti</label>
+          <input class="bnum" type="number" id="m3-Api" placeholder="0" style="font-size:1.3rem" oninput="updatePrev(3)">
+        </div>
+        <div>
+          <label>Puan</label>
+          <input class="bnum" type="number" id="m3-Bpts" placeholder="0" oninput="updatePrev(3)">
+          <label style="margin-top:8px">Pişti</label>
+          <input class="bnum" type="number" id="m3-Bpi" placeholder="0" style="font-size:1.3rem" oninput="updatePrev(3)">
+        </div>
+      </div>
+      <div style="background:var(--bg2);border-radius:8px;padding:10px;display:flex;justify-content:space-around;align-items:center;margin-bottom:11px">
+        <div style="text-align:center"><div id="pv-m3A" style="font-size:1.3rem;font-weight:700">-</div><div style="font-size:.6rem;color:var(--tx3)">Kırmızı Takım</div></div>
+        <div style="font-size:.75rem;color:var(--tx3);font-weight:600">vs</div>
+        <div style="text-align:center"><div id="pv-m3B" style="font-size:1.3rem;font-weight:700">-</div><div style="font-size:.6rem;color:var(--tx3)">Siyah Takım</div></div>
+      </div>
+      <div class="row">
+        <button class="btn bp" id="save-btn-3" onclick="saveGame(3)" disabled style="opacity:.45;cursor:not-allowed">Kaydet</button>
+        <button class="btn bo" onclick="clearEntry(3)">Temizle</button>
       </div>
       </div>
     </div>
@@ -802,6 +840,7 @@ button,.btn,.chip{touch-action:manipulation}
 <div style="display:flex;gap:4px">
           <button id="skor-masa-btn1" class="btn bp bs" style="font-size:.78rem;padding:6px 10px" onclick="setSkorMasa(1)">Masa 1</button>
           <button id="skor-masa-btn2" class="btn bo bs" style="font-size:.78rem;padding:6px 10px" onclick="setSkorMasa(2)">Masa 2</button>
+          <button id="skor-masa-btn3" class="btn bo bs" style="font-size:.78rem;padding:6px 10px;display:none" onclick="setSkorMasa(3)">Masa 3</button>
         </div>
         <input type="hidden" id="skor-masa-sel" value="1">
         <button class="btn bo bs" onclick="closeOv('ov-skor')">Kapat</button>
@@ -1548,7 +1587,7 @@ function _beklenenTip(n) {
   if (n === 5) return 'sk';
   if (n === 6) return '6k';
   if (n === 7) return '7k';
-  if (n >= 8 && n <= 10) return 'k';
+  if (n >= 8 && n <= 14) return 'k';
   return null;
 }
 
@@ -2053,6 +2092,12 @@ function updateMasaLabels() {
     var m2btn2 = document.getElementById('mtab2');
     if (m2btn2) m2btn2.style.display = 'none';
   }
+  var m3btn = document.getElementById('mtab3');
+  if (_masaAktif(3)) {
+    document.getElementById('lbl-m3A').textContent = 'K: ' + (D.round.masa3.A||[]).join(', ');
+    document.getElementById('lbl-m3B').textContent = 'S: ' + (D.round.masa3.B||[]).join(', ');
+    if (m3btn) m3btn.style.display = '';
+  } else if (m3btn) m3btn.style.display = 'none';
 }
 
 function refreshAll() {
@@ -2578,7 +2623,7 @@ function toS3(ekMasaSorma) {
 
 function kartCekmeModuEvet() {
   closeOv('ov-kart-modu-sor');
-  if (D.sess.players.length === 8 || D.sess.players.length === 9 || D.sess.players.length === 10) {
+  if (_kAkisi(D.sess.players.length)) {
     showKartCekme();
   } else if (D.sess.players.length === 6) {
     ask6KisiDortE2();
@@ -3056,7 +3101,7 @@ function _6kRender() {
 function _kartRenk(k) { return String((k && k.renk) || '').toUpperCase() === 'K' ? '#cc0000' : '#111'; }
 function _kartYazi(k) {
   if (!k) return '';
-  var d = k.deger != null ? k.deger : (k.tip === 'as' ? 'A' : k.tip === 'kral' ? 'K' : k.tip === 'dam' ? 'Q' : '');
+  var d = k.deger != null ? k.deger : (k.tip === 'as' ? 'A' : k.tip === 'kral' ? 'K' : k.tip === 'vale' ? 'J' : k.tip === 'dam' ? 'Q' : '');
   return d + (k.sembol || '');
 }
 function _cekEtiket(ad, k, ek) {
@@ -3565,7 +3610,7 @@ function _6kMasaKur() {
   D.round.masa1 = { A: kirmizilar.slice(), B: siyahlar.slice() };
   D.round.masa1active = true;
   D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false;
+  D.round.masa2active = false; D.round.masa3active = false;
   D.round.partners = {};
 
   var _ortaksiz = (_6k.ortaksiz || []).slice();
@@ -3631,10 +3676,10 @@ function _oyunOrtaklariniDuzelt(games) {
     var rs = g.roundSnapshot;
     if (rs && rs.partners) {
       Object.keys(rs.partners).forEach(function(p) {
-        var v = rs.partners[p] || {}, gecerli = !!(v.m1 || v.m2);
-        ['m1', 'm2'].forEach(function(k) {
+        var v = rs.partners[p] || {}, gecerli = !!(v.m1 || v.m2 || v.m3);
+        ['m1', 'm2', 'm3'].forEach(function(k) {
           if (!v[k]) return;
-          var masa = rs[k === 'm1' ? 'masa1' : 'masa2'];
+          var masa = rs['masa' + k.slice(1)];
           if (masa && (masa[v[k]] || []).indexOf(p) < 0) gecerli = false;
         });
         if (!gecerli) delete rs.partners[p];
@@ -3643,7 +3688,7 @@ function _oyunOrtaklariniDuzelt(games) {
     if (g.partners) {
       g.partners = g.partners.filter(function(p) {
         if (!p) return false;
-        if (rs && rs.partners && (rs.masa1 || rs.masa2)) return !!rs.partners[p];
+        if (rs && rs.partners && (rs.masa1 || rs.masa2 || rs.masa3)) return !!rs.partners[p];
         return true;
       });
     }
@@ -4186,9 +4231,13 @@ function _7kRender() {
 function _7kGercekOturanlar(g) {
   // Bir oyunda gerçekten masada oturan (dışarıdan ortak olmayan) kişileri döndürür
   var oturanlar = {};
-  var partnerKeys = (g.roundSnapshot && g.roundSnapshot.partners) ? Object.keys(g.roundSnapshot.partners) : (g.partners || []);
+  var rsp = g.roundSnapshot && g.roundSnapshot.partners;
+  // Ortak sayılan: BU oyunun masasına dışarıdan ortak olan (başka masada ortak olup burada oturan, oturmuş sayılır)
+  var ortakMi = rsp
+    ? function(p) { var v = rsp[p]; return !!(v && (v['m' + (g.masa || 1)] || (!v.m1 && !v.m2 && !v.m3))); }
+    : function(p) { return (g.partners || []).indexOf(p) >= 0; };
   var hepsi = (g.teamA || []).concat(g.teamB || []);
-  hepsi.forEach(function(p) { if (partnerKeys.indexOf(p) < 0) oturanlar[p] = true; });
+  hepsi.forEach(function(p) { if (!ortakMi(p)) oturanlar[p] = true; });
   return oturanlar;
 }
 
@@ -4488,7 +4537,7 @@ function _7kMasaKur() {
   D.round.masa1 = { A: kirmizilar.slice(), B: siyahlar.slice() };
   D.round.masa1active = true;
   D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false;
+  D.round.masa2active = false; D.round.masa3active = false;
   D.round.partners = {};
 
   var _ortaksiz = (_7k.ortaksiz || []).slice();
@@ -4711,7 +4760,7 @@ function _4kKurMasa(kirmizi, siyah) {
   D.round.masa1 = {A: kirmizi.slice(), B: siyah.slice()};
   D.round.masa1active = true;
   D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false;
+  D.round.masa2active = false; D.round.masa3active = false;
   D.round.partners = {};
   D.sess.mPuan = parseFloat(document.getElementById('m-puan').value) || 0;
   D.sess.mPişti = parseFloat(document.getElementById('m-pişti').value) || 0;
@@ -5054,7 +5103,7 @@ function kurSiraliOyun(idx) {
   D.round.masa1 = { A: [k1, k2], B: [s1, s2] };
   D.round.masa1active = true;
   D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false;
+  D.round.masa2active = false; D.round.masa3active = false;
   D.round.partners = {};
   D.round.partners[dis] = { m1: disTakim, m2: null };
   // Dışarıdaki oyuncuyu doğru takıma ekle
@@ -5254,6 +5303,7 @@ function startPlay() {
   D.round.masa1active = t1ok;
   D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
   D.round.masa2active = t2ok;
+  D.round.masa3active = false;
 
   // Taslaktaki ortak seçimleri artık gerçek masa düzenine aktar
   // (sadece şu an dışarıda olup en az bir masaya ortak seçilenler)
@@ -5367,12 +5417,15 @@ function switchMasa(n) {
   _skorbordGuncelle();
   document.getElementById('masa1-form').style.display = n === 1 ? 'block' : 'none';
   document.getElementById('masa2-form').style.display = n === 2 ? 'block' : 'none';
-  var t1 = document.getElementById('mtab1');
-  var t2 = document.getElementById('mtab2');
-  t1.className = n === 1 ? 'btn bp bfw' : 'btn bo bfw';
-  t1.style.borderRadius = '8px'; t1.style.fontSize = '.8rem';
-  t2.className = n === 2 ? 'btn bp bfw' : 'btn bo bfw';
-  t2.style.borderRadius = '8px'; t2.style.fontSize = '.8rem';
+  document.getElementById('masa3-form').style.display = n === 3 ? 'block' : 'none';
+  [1, 2, 3].forEach(function(m) {
+    var t = document.getElementById('mtab' + m);
+    if (!t) return;
+    var gizli = t.style.display === 'none';
+    t.className = n === m ? 'btn bp bfw' : 'btn bo bfw';
+    t.style.borderRadius = '8px'; t.style.fontSize = '.8rem';
+    if (gizli) t.style.display = 'none';
+  });
 }
 
 function gv(id) { return Math.max(0, parseInt(document.getElementById(id).value) || 0); }
@@ -5410,7 +5463,7 @@ function saveGame(masa, turler) {
   if (!pA && !pB && !piA && !piB) { toast('En az bir deger girin'); return; }
   if (Math.max(pA, pB) < 101) { toast('Bir takım en az 101 puana ulaşmadan kaydedilemez'); return; }
 
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   if (!masaData || !masaData.A || !masaData.B) { toast('Masa kurulmamis'); return; }
 
   var winner = pA > pB ? 'A' : pB > pA ? 'B' : null;
@@ -5474,8 +5527,7 @@ function saveGame(masa, turler) {
   for (var pi2 in D.round.partners) {
     var pval = D.round.partners[pi2];
     if (pval && typeof pval === 'object') {
-      var inThisMasa = (masa === 1 && (pval.m1 === 'A' || pval.m1 === 'B')) ||
-                       (masa === 2 && (pval.m2 === 'A' || pval.m2 === 'B'));
+      var inThisMasa = _ortakBuMasada(pval, masa);
       // partners dizisindeki kişi bu masaya ortaksa ekle
       if (inThisMasa) partners_in_game.push(pi2);
     }
@@ -5536,7 +5588,7 @@ function saveGame(masa, turler) {
 
 // ── GAME CARDS ──
 function _skorbordGuncelle() {
-  [1, 2].forEach(function(m) {
+  [1, 2, 3].forEach(function(m) {
     var el = document.getElementById('sb-m' + m);
     if (!el) return;
     var bitti = typeof _masaBekliyorMu === 'function' && _masaBekliyorMu(m);
@@ -7760,14 +7812,13 @@ function setSkorMasa(masa) {
   if (typeof _turDuzeltIdx !== 'undefined' && _turDuzeltIdx !== null) _turDuzeltBitir();
   _skorMasa = masa;
   document.getElementById('skor-masa-sel').value = masa;
-  var btn1 = document.getElementById('skor-masa-btn1');
-  var btn2 = document.getElementById('skor-masa-btn2');
-  if (btn1 && btn2) {
-    btn1.className = masa === 1 ? 'btn bp bs' : 'btn bo bs';
-    btn2.className = masa === 2 ? 'btn bp bs' : 'btn bo bs';
-    btn1.style.fontSize = '.78rem'; btn1.style.padding = '6px 10px';
-    btn2.style.fontSize = '.78rem'; btn2.style.padding = '6px 10px';
-  }
+  [1, 2, 3].forEach(function(m) {
+    var b = document.getElementById('skor-masa-btn' + m);
+    if (!b) return;
+    b.className = masa === m ? 'btn bp bs' : 'btn bo bs';
+    b.style.fontSize = '.78rem'; b.style.padding = _masaAktif(3) ? '6px 8px' : '6px 10px';
+    if (m === 3) b.style.display = _masaAktif(3) ? '' : 'none';
+  });
   // Masaya göre dağıtıcı sırasını güncelle
   if (D.dagitici && D.dagitici[masa + '_sira']) {
     _dagiticiSira = D.dagitici[masa + '_sira'].slice();
@@ -7834,7 +7885,7 @@ function _dagBazKoru(masa, yeniTurSayisi) {
 }
 
 function renderDagitici(masa) {
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   if (D.dagitici && D.dagitici[masa + '_sira'] && D.dagitici[masa + '_sira'].length) {
     _dagiticiSira = D.dagitici[masa + '_sira'].slice();
     _dagiticiIdx = _dagIdxHesapla(masa);
@@ -7845,8 +7896,7 @@ function renderDagitici(masa) {
     for (var p in D.round.partners) {
       var pv = D.round.partners[p];
       if (pv && typeof pv === 'object') {
-        var inThisMasa = (masa === 1 && (pv.m1 === 'A' || pv.m1 === 'B')) ||
-                         (masa === 2 && (pv.m2 === 'A' || pv.m2 === 'B'));
+        var inThisMasa = _ortakBuMasada(pv, masa);
         if (inThisMasa) partnerSet[p] = true;
       }
     }
@@ -7893,14 +7943,13 @@ function setSiraBtn(idx) {
   if (!_dagiticiSira) _dagiticiSira = [];
   var masa = parseInt(document.getElementById('skor-masa-sel').value) || 1;
   // _dagiticiPlayers'ı mevcut masaya göre güncelle
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var partnerSet = {};
   if (D.round && D.round.partners) {
     for (var pp in D.round.partners) {
       var pv = D.round.partners[pp];
       if (pv && typeof pv === 'object') {
-        var inThisMasa = (masa === 1 && (pv.m1 === 'A' || pv.m1 === 'B')) ||
-                         (masa === 2 && (pv.m2 === 'A' || pv.m2 === 'B'));
+        var inThisMasa = _ortakBuMasada(pv, masa);
         if (inThisMasa) partnerSet[pp] = true;
       }
     }
@@ -7941,6 +7990,15 @@ function secDagitici(idx) {
   renderDagitici(masa);
 }
 
+// ── ÇOK MASA YARDIMCILARI (1-3 masa) ──
+var MASA_TIP = { 1: 'as', 2: 'kral', 3: 'vale' };
+function _masaD(m) { return D.round ? D.round['masa' + m] : null; }
+function _masaAktif(m) { return !!(D.round && (m === 1 ? D.round.masa1active : D.round['masa' + m + 'active']) && D.round['masa' + m]); }
+function _aktifMasalar() { return [1, 2, 3].filter(_masaAktif); }
+function _ortakBuMasada(pv, m) { return !!(pv && typeof pv === 'object' && (pv['m' + m] === 'A' || pv['m' + m] === 'B')); }
+function _masaSayisiFor(n) { return n >= 12 ? 3 : 2; } // kart çekmeli 8-14 kişi
+function _kAkisi(n) { return n >= 8 && n <= 14; }
+
 function getInitials(players) {
   if (!players || !players.length) return '?';
   // Tüm masadaki oyuncuları bir arada değerlendirip çakışanları bul
@@ -7949,6 +8007,7 @@ function getInitials(players) {
   var ekle = function(l) { (l || []).forEach(function(p) { if (p) tekil[p.trim()] = true; }); };
   if (D.round && D.round.masa1 && D.round.masa1active !== false) { ekle(D.round.masa1.A); ekle(D.round.masa1.B); }
   if (D.round && D.round.masa2 && D.round.masa2active) { ekle(D.round.masa2.A); ekle(D.round.masa2.B); }
+  if (D.round && D.round.masa3 && D.round.masa3active) { ekle(D.round.masa3.A); ekle(D.round.masa3.B); }
   players.forEach(function(p) { if (p) tekil[p.trim()] = true; });
   var harf = function(n) { return (n[0] || '').toLocaleUpperCase('tr'); };
   // Hangi baş harfler birden fazla (farklı) kişide var?
@@ -7965,8 +8024,7 @@ function getInitials(players) {
 function _masaBekliyorMu(m) {
   // Bu masa düzeni oyununu oynadı mı? (Aynı ortaklar tekrar oynamaz — yeni düzen/kart çekme gerekir)
   if (!D.round) return false;
-  var aktif = m === 1 ? D.round.masa1active : D.round.masa2active;
-  if (!aktif) return false;
+  if (!_masaAktif(m)) return false;
   var tid = D.round.turId;
   if (tid) {
     return (D.sessGames || []).some(function(g) {
@@ -7974,7 +8032,7 @@ function _masaBekliyorMu(m) {
     });
   }
   // Güncellemeden önce kurulmuş masa: son oyun aynı takımlarla mı oynandı
-  return _ayniTakimlarMi(_masaninSonOyunu(m), m === 1 ? D.round.masa1 : D.round.masa2);
+  return _ayniTakimlarMi(_masaninSonOyunu(m), _masaD(m));
 }
 
 function _rotasyonBekliyorMu() {
@@ -8000,9 +8058,10 @@ function _skorDurumGuncelle(masa) {
   var bittiDiv = document.getElementById('skor-masa-bitti');
   if (!bittiDiv) return;
   // Sekme etiketleri: oyunu biten masada ✓
-  [1, 2].forEach(function(m) {
+  var _ucMasa = _masaAktif(3);
+  [1, 2, 3].forEach(function(m) {
     var b = document.getElementById('skor-masa-btn' + m);
-    if (b) b.textContent = 'Masa ' + m + (_masaBekliyorMu(m) ? ' ✓' : '');
+    if (b) b.textContent = (_ucMasa ? 'M' : 'Masa ') + m + (_masaBekliyorMu(m) ? ' ✓' : '');
   });
   var g = _masaninSonOyunu(masa);
   var bitti = _masaBekliyorMu(masa) && !!g;
@@ -8016,16 +8075,18 @@ function _skorDurumGuncelle(masa) {
   if (!bitti) { bittiDiv.style.display = 'none'; bittiDiv.innerHTML = ''; return; }
 
   var ilk = function(t) { return (t || []).map(function(p) { return p.split(' ')[0]; }).join(', '); };
-  var ikiMasa = !!(D.round.masa1active && D.round.masa2active);
-  var diger = masa === 1 ? 2 : 1;
-  var digerOynuyor = ikiMasa && !_masaBekliyorMu(diger);
+  var _aktifM = _aktifMasalar();
+  var ikiMasa = _aktifM.length > 1;
+  var _oynayanlar = _aktifM.filter(function(m) { return m !== masa && !_masaBekliyorMu(m); });
+  var diger = _oynayanlar[0] || (masa === 1 ? 2 : 1);
+  var digerOynuyor = ikiMasa && _oynayanlar.length > 0;
   var n = D.sess && D.sess.players ? D.sess.players.length : 0;
   var kartModu = D.kartCekmeModuKapaliSayi !== n;
   var ek = function(m) { return m === 2 ? '\'ye' : '\'e'; };
 
   var mesaj, buton;
   if (digerOynuyor) {
-    mesaj = 'Masa ' + diger + ' bitince ' + (n >= 8 && kartModu ? 'kart çekme açılacak.' : 'yeni masa düzeni kurulabilir.');
+    mesaj = (_oynayanlar.length > 1 ? 'Masa ' + _oynayanlar.join(' ve ') : 'Masa ' + diger) + ' bitince ' + (n >= 8 && kartModu ? 'kart çekme açılacak.' : 'yeni masa düzeni kurulabilir.');
     buton = '<button class="btn bo bfw" onclick="setSkorMasa(' + diger + ')">Masa ' + diger + ek(diger) + ' git</button>';
   } else if (_rotasyonBekliyorMu()) {
     mesaj = 'Yeni ortaklık için kart çekilecek.';
@@ -8074,8 +8135,10 @@ function renderSkorTakip() {
   // Masa 2 butonu sadece masa2active ise göster
   var btn2 = document.getElementById('skor-masa-btn2');
   if (btn2) btn2.style.display = D.round && D.round.masa2active ? '' : 'none';
+  var btn3 = document.getElementById('skor-masa-btn3');
+  if (btn3) btn3.style.display = _masaAktif(3) ? '' : 'none';
   renderDagitici(masa);
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var kIsim = (masaData && masaData.A && masaData.A.length) ? getInitials(masaData.A) : 'K';
   var sIsim = (masaData && masaData.B && masaData.B.length) ? getInitials(masaData.B) : 'S';
 
@@ -8388,7 +8451,7 @@ function bitirOyun() {
   }
 
   // Sonucu önizle ve onay iste
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var teamA = masaData ? (masaData.A || []) : [];
   var teamB = masaData ? (masaData.B || []) : [];
   var winTeam = (totK > totS) ? 'A' : (totS > totK) ? 'B' : '';
@@ -8411,7 +8474,7 @@ function bitirOyun() {
 }
 
 function _bitirOnayBekle(masa, totK, totS, totKpi, totSpi, rubikon, winTeam, prePayMap, turler) {
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var teamA = masaData ? (masaData.A || []) : [];
   var teamB = masaData ? (masaData.B || []) : [];
   var sessCount = (D.sessGames ? D.sessGames.length : 0) + 1;
@@ -8501,7 +8564,7 @@ function _bitirOyunOnay(masa) {
 
 
 function _gosterSonucVeDevam(masa, totK, totS, totKpi, totSpi, rubikon, winTeam, payMap, savedTurler) {
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var teamA = masaData ? (masaData.A || []) : [];
   var teamB = masaData ? (masaData.B || []) : [];
   var sessCount = D.sessGames ? D.sessGames.length : 0;
@@ -8602,8 +8665,9 @@ function _bitirOyunDevam(masa, savedTurler) {
       D._8910RoundDone[masa] = true;
       var masa1Bitti = !D.round.masa1active || masa === 1 || _8910MasaBittiMi(1);
       var masa2Bitti = !D.round.masa2active || masa === 2 || _8910MasaBittiMi(2);
-      if (!(masa1Bitti && masa2Bitti)) saveD(); // eski turlar için yedek bayrak da kaydedilsin
-      if (masa1Bitti && masa2Bitti) {
+      var masa3Bitti = !_masaAktif(3) || masa === 3 || _8910MasaBittiMi(3);
+      if (!(masa1Bitti && masa2Bitti && masa3Bitti)) saveD(); // eski turlar için yedek bayrak da kaydedilsin
+      if (masa1Bitti && masa2Bitti && masa3Bitti) {
         setTimeout(function() {
           closeOv('ov-skor');
           showKartCekme();
@@ -8685,7 +8749,7 @@ function undoGame(gameId) {
         D.round.masa1 = { A: [_siraliSira[rot[0]], _siraliSira[rot[1]]], B: [_siraliSira[rot[2]], _siraliSira[rot[3]]] };
         D.round.masa1[disTakim === 'A' ? 'A' : 'B'].push(dis);
         D.round.masa1active = true;
-        D.round.masa2active = false;
+        D.round.masa2active = false; D.round.masa3active = false;
         D.round.partners = {};
         D.round.partners[dis] = { m1: disTakim, m2: null };
       }
@@ -9727,12 +9791,12 @@ var _gonulluSecim = [];    // seçim penceresindeki geçici liste
 function _gonulluSiniri() {
   var n = (D.sess && D.sess.players ? D.sess.players.length : 0);
   if (n === 6 || n === 7) return n - 4;
-  if (n === 9 || n === 10) return n - 8;
+  if (_kAkisi(n)) return n - 4 * _masaSayisiFor(n);
   return 0;
 }
 function _gonulluAktifListe() {
   var n = (D.sess && D.sess.players ? D.sess.players.length : 0);
-  if (n === 9 || n === 10) return (_kGonullu || []).slice();
+  if (_kAkisi(n)) return (_kGonullu || []).slice();
   var h = n === 6 ? _6k : n === 7 ? _7k : null;
   return h && h._gonullu ? h._gonullu.slice() : [];
 }
@@ -9768,7 +9832,7 @@ function gonulluTamam() {
   _gonulluDisari = _gonulluSecim.slice();
   var n = D.sess.players.length;
   D._rotasyonDurumu = null;
-  if (n === 9 || n === 10) { closeOv('ov-kart'); showKartCekme(); }
+  if (_kAkisi(n) && n !== 8 && n !== 12) { closeOv('ov-kart'); showKartCekme(); }
   else if (n === 6) { closeOv('ov-6kart'); window._6kZorlaYeni = true; show6KisiKartCekme(); }
   else if (n === 7) { closeOv('ov-7kart'); show7KisiKartCekme(); }
   _gonulluDisari = [];
@@ -9814,21 +9878,24 @@ function showKartCekme(){
   window._kIlkSecim=null;
 
   var n=D.sess.players.length;
-  var normal=[
-    {id:0,tip:'as',renk:'k',sembol:'♥'},{id:1,tip:'as',renk:'k',sembol:'♦'},
-    {id:2,tip:'as',renk:'s',sembol:'♠'},{id:3,tip:'as',renk:'s',sembol:'♣'},
-    {id:4,tip:'kral',renk:'k',sembol:'♥'},{id:5,tip:'kral',renk:'k',sembol:'♦'},
-    {id:6,tip:'kral',renk:'s',sembol:'♠'},{id:7,tip:'kral',renk:'s',sembol:'♣'}
-  ];
-  var damlar=[{id:8,tip:'dam',renk:'k',sembol:'♥'},{id:9,tip:'dam',renk:'s',sembol:'♠'}];
+  // Masa sayısı: 8-11 kişi 2 masa, 12-14 kişi 3 masa. As → Masa 1, Papaz (K) → Masa 2, Vale (J) → Masa 3.
+  // Kalan kişi sayısı kadar dam (Q) çekilir: dam çeken dışarıda kalır ve ortak seçer.
+  var _M=_masaSayisiFor(n), koltuk=4*_M;
+  var normal=[], nid=0;
+  for(var mi=1;mi<=_M;mi++){
+    [['k','♥'],['k','♦'],['s','♠'],['s','♣']].forEach(function(rs){ normal.push({id:nid++,tip:MASA_TIP[mi],renk:rs[0],sembol:rs[1]}); });
+  }
+  var damlar=[{id:20,tip:'dam',renk:'k',sembol:'♥'},{id:21,tip:'dam',renk:'s',sembol:'♠'},{id:22,tip:'dam',renk:'k',sembol:'♦'}];
   _kShuffle(normal); _kShuffle(damlar);
-  var deste=normal.concat(damlar.slice(0,n-8));
+  var deste=normal.concat(damlar.slice(0,Math.max(0,n-koltuk)));
   _kShuffle(deste);
   _kDeste1=deste.map(function(k){return {id:k.id,tip:k.tip,renk:k.renk,sembol:k.sembol,acik:false};});
-  _kDeste2=_kShuffle([
-    {id:10,tip:'as',renk:'k',sembol:'♥',acik:false},{id:11,tip:'as',renk:'s',sembol:'♠',acik:false},
-    {id:12,tip:'kral',renk:'k',sembol:'♥',acik:false},{id:13,tip:'kral',renk:'s',sembol:'♠',acik:false}
-  ]);
+  var d2=[], d2id=30;
+  for(var mj=1;mj<=_M;mj++){
+    d2.push({id:d2id++,tip:MASA_TIP[mj],renk:'k',sembol:'♥',acik:false});
+    d2.push({id:d2id++,tip:MASA_TIP[mj],renk:'s',sembol:'♠',acik:false});
+  }
+  _kDeste2=_kShuffle(d2);
 
   // Dam geçmişini bu oturumun sessGames'inden hesapla
   var gecmis={};
@@ -9856,10 +9923,10 @@ function showKartCekme(){
   _kDamYasakli=maxSayi>0;
   // 8 kişide kimse dışarıda kalmıyor: dam geçmişine göre sıralamanın anlamı yok,
   // herkes serbest çeker.
-  if(n===8){ _kGruplar=[]; _kDamYasakli=false; }
+  if(n===koltuk){ _kGruplar=[]; _kDamYasakli=false; }
 
   // Gönüllü dışarıda kalanlar: kart çekmeden dam (dışarıda) olur
-  _kGonullu=(_gonulluDisari||[]).filter(function(p){return players.indexOf(p)>=0;}).slice(0,Math.max(0,n-8));
+  _kGonullu=(_gonulluDisari||[]).filter(function(p){return players.indexOf(p)>=0;}).slice(0,Math.max(0,n-koltuk));
   if(_kGonullu.length){
     _kGonullu.forEach(function(p){
       for(var gi=0;gi<_kDeste1.length;gi++){
@@ -9868,7 +9935,7 @@ function showKartCekme(){
       }
     });
     _kGruplar=_kGruplar.map(function(g){return {sayi:g.sayi,oyuncular:g.oyuncular.filter(function(p){return _kGonullu.indexOf(p)<0;}),bitti:[]};}).filter(function(g){return g.oyuncular.length;});
-    if(n-_kGonullu.length<=8){ _kGruplar=[]; _kDamYasakli=false; } // başka dam kalmadı: herkes serbest çeker
+    if(n-_kGonullu.length<=koltuk){ _kGruplar=[]; _kDamYasakli=false; } // başka dam kalmadı: herkes serbest çeker
   }
 
   // Oturuma sonradan oyuncu eklendiyse (9-10 kişi): yeni gelenler ve en çok dışarıda
@@ -9876,7 +9943,7 @@ function showKartCekme(){
   // (dışarıda kalır), sınırdaki eşitler serbest çeker.
   // Sonraki ellerde de geçerli: dam geçmişi yerine oturumdaki TOPLAM dışarıda kalma
   // sayısı kullanılır (ör. 7 kişiyken dışarıdan ortak olmak da sayılır).
-  var on = (n>8) ? _yeniOyuncuOnceligi(8, true, _ikiMasaFazSayilari()) : null;
+  var on = (n>koltuk) ? _yeniOyuncuOnceligi(koltuk, true, _ikiMasaFazSayilari()) : null;
   if(on && !on.masa.length && !on.disari.length) on = null; // herkes eşit: normal serbest çekiliş
   if(on){
     var damIdx=[];
@@ -10035,11 +10102,13 @@ function _kKartTik(idx){
     var k=_kDeste2[idx];
     if(k.acik)return;
     for(var di=0;di<_kDamKartlar.length;di++){if(_kDamKartlar[di].oyuncu===_kDamSecilen)return;}
-    // Seçilen kartın tipiyle aynı olan diğer kartı da kapat (aynı masaya ortak olamasın)
+    // Seçilen kartın tipiyle aynı olan diğer kartı da kapat (aynı masaya ortak olamasın).
+    // 11 kişide 3 dam, 2 masa var: ikisi aynı masaya (karşı takımlara) ortak olur, kapatılmaz.
     _kDeste2[idx].acik=true;
-    var secilenTip=k.tip; // 'as' veya 'kral'
+    var secilenTip=k.tip; // 'as' / 'kral' / 'vale'
+    var _ayniMasaSerbest=_kDamlar.length>_masaSayisiFor(D.sess.players.length);
     // Aynı tipteki diğer kartı da kapat
-    for(var ki=0;ki<_kDeste2.length;ki++){
+    for(var ki=0;ki<_kDeste2.length&&!_ayniMasaSerbest;ki++){
       if(ki!==idx && _kDeste2[ki].tip===secilenTip && !_kDeste2[ki].acik){
         _kDeste2[ki].acik=true;
         _kDeste2[ki].engellendi=true; // görsel için flag
@@ -10104,6 +10173,7 @@ function _kRender(){
       }
     }
     if(!_kDamUyari)aciklama=_gonOn+aciklama;
+    if(!_kDamUyari&&_masaSayisiFor(D.sess.players.length)===3)aciklama='A → Masa 1 · K → Masa 2 · J → Masa 3'+(D.sess.players.length>12?' · Q → dışarıda':'')+'. '+aciklama;
     if(aciklama_el)aciklama_el.textContent=aciklama;
     var oyHtml='';
     for(var i=0;i<D.sess.players.length;i++){
@@ -10127,7 +10197,7 @@ function _kRender(){
       for(var p2 in _kEslesen){if(_kEslesen[p2].id===k.id){sahibi=p2.split(' ')[0];break;}}
       if(k.acik){
         var kr=k.renk==='k'?'#cc0000':'#111';
-        var tl=k.tip==='as'?'A':k.tip==='kral'?'K':'Q';
+        var tl=_kTipHarf(k.tip);
         kartHtml+='<div style="border:2px solid '+kr+';border-radius:10px;padding:8px;text-align:center;background:#fff;min-width:52px;box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:1.4rem;color:'+kr+';font-weight:900;">'+tl+k.sembol+'</div><div style="font-size:.8rem;color:var(--tx2);font-weight:700;">'+sahibi+'</div></div>';
       } else {
         var active=!!_kSecilen;
@@ -10186,12 +10256,8 @@ function _kRender(){
           var sahip='';
           for(var di=0;di<_kDamKartlar.length;di++){if(_kDamKartlar[di].kart.id===k.id){sahip=_kDamKartlar[di].oyuncu.split(' ')[0];break;}}
           var kr=k.renk==='k'?'#cc0000':'#111';
-          var tl=k.tip==='as'?'A':'K';
-          var lbl='';
-          if(k.tip==='as'&&k.renk==='k')lbl='M1 Kırm.';
-          else if(k.tip==='as'&&k.renk==='s')lbl='M1 Siyah';
-          else if(k.tip==='kral'&&k.renk==='k')lbl='M2 Kırm.';
-          else if(k.tip==='kral'&&k.renk==='s')lbl='M2 Siyah';
+          var tl=_kTipHarf(k.tip);
+          var lbl=_kOrtakEtiket(k);
           kartHtml+='<div style="border:3px solid var(--g1);border-radius:10px;padding:8px;text-align:center;background:#f0fdf4;min-width:52px;box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:1.4rem;color:'+kr+';font-weight:900;">'+tl+k.sembol+'</div><div style="font-size:.55rem;color:var(--tx3);">'+lbl+'</div><div style="font-size:.55rem;color:var(--g1);font-weight:700;">'+sahip+'</div></div>';
         }
       } else {
@@ -10212,12 +10278,8 @@ function _kRender(){
     for(var i=0;i<_kDeste2.length;i++){
       var k=_kDeste2[i];
       var kr=k.renk==='k'?'#cc0000':'#111';
-      var tl=k.tip==='as'?'A':'K';
-      var lbl='';
-      if(k.tip==='as'&&k.renk==='k')lbl='M1 Kırm.';
-      else if(k.tip==='as'&&k.renk==='s')lbl='M1 Siyah';
-      else if(k.tip==='kral'&&k.renk==='k')lbl='M2 Kırm.';
-      else if(k.tip==='kral'&&k.renk==='s')lbl='M2 Siyah';
+      var tl=_kTipHarf(k.tip);
+      var lbl=_kOrtakEtiket(k);
       var sec=secilenIds.indexOf(k.id)>=0;
       kartHtml+='<div style="border:'+(sec?'3':'2')+'px solid '+(sec?'var(--g1)':kr)+';border-radius:10px;padding:8px;text-align:center;background:'+(sec?'#f0fdf4':'#fff')+';min-width:52px;box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:1.4rem;color:'+kr+';font-weight:900;">'+tl+k.sembol+'</div><div style="font-size:.58rem;color:var(--tx3);">'+lbl+'</div>'+(sec?'<div style="font-size:.6rem;color:var(--g1);font-weight:700;">✓</div>':'')+'</div>';
     }
@@ -10308,16 +10370,19 @@ function renderSiraliSira() {
   liste.innerHTML = html;
 }
 
+function _kTipHarf(t){ return t==='as'?'A':t==='kral'?'K':t==='vale'?'J':'Q'; }
+function _kTipMasa(t){ return t==='as'?1:t==='kral'?2:t==='vale'?3:0; }
+function _kOrtakEtiket(k){ var m=_kTipMasa(k.tip); return m?('M'+m+' '+(k.renk==='k'?'Kırm.':'Siyah')):''; }
 function _kSonuc(){
-  var m1K=[],m1S=[],m2K=[],m2S=[];
+  var _M=_masaSayisiFor(D.sess.players.length);
+  var masalar=[]; for(var mi=1;mi<=_M;mi++) masalar.push({K:[],S:[]});
   for(var p in _kEslesen){
     var k=_kEslesen[p];
     if(k.tip==='dam')continue;
-    if(k.tip==='as'&&k.renk==='k')m1K.push(p);
-    else if(k.tip==='as'&&k.renk==='s')m1S.push(p);
-    else if(k.tip==='kral'&&k.renk==='k')m2K.push(p);
-    else if(k.tip==='kral'&&k.renk==='s')m2S.push(p);
+    var km=_kTipMasa(k.tip); if(!km||!masalar[km-1])continue;
+    masalar[km-1][k.renk==='k'?'K':'S'].push(p);
   }
+  var m1K=masalar[0].K,m1S=masalar[0].S,m2K=masalar[1].K,m2S=masalar[1].S;
   var html='';
   if(_kDamKartlar.length>0){
     var o=_kDamKartlar.map(function(d){return d.oyuncu.split(' ')[0];}).join(', ');
@@ -10326,11 +10391,12 @@ function _kSonuc(){
   if(_kOrtakDegil.length>0){
     html+='<div style="margin-bottom:8px;font-size:.78rem;color:var(--tx3)">Ortak olmadan dışarıda: <b>'+_kOrtakDegil.map(function(p){return p.split(' ')[0];}).join(', ')+'</b></div>';
   }
-  html+='<div style="margin-bottom:6px"><b style="color:#cc0000">Masa 1 Kırmızı:</b> '+m1K.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
-  html+='<div style="margin-bottom:6px"><b>Masa 1 Siyah:</b> '+m1S.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
-  html+='<div style="margin-bottom:6px"><b style="color:#cc0000">Masa 2 Kırmızı:</b> '+m2K.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
-  html+='<div><b>Masa 2 Siyah:</b> '+m2S.map(function(p){return p.split(' ')[0];}).join(', ')+'</div>';
-  window._kMasaG={m1K:m1K,m1S:m1S,m2K:m2K,m2S:m2S};
+  var _ad=function(l){return l.map(function(p){return p.split(' ')[0];}).join(', ');};
+  masalar.forEach(function(m,i){
+    html+='<div style="margin-bottom:6px"><b style="color:#cc0000">Masa '+(i+1)+' Kırmızı:</b> '+_ad(m.K)+'</div>';
+    html+='<div style="margin-bottom:'+(i<masalar.length-1?'10':'0')+'px"><b>Masa '+(i+1)+' Siyah:</b> '+_ad(m.S)+'</div>';
+  });
+  window._kMasaG={m1K:m1K,m1S:m1S,m2K:m2K,m2S:m2S,masalar:masalar};
   var sd=document.getElementById('kart-masa-onay');
   if(sd)sd.innerHTML=html;
   var sdiv=document.getElementById('kart-sonuc');
@@ -10343,8 +10409,11 @@ function kartOnayla(){
   D._rotasyonDurumu = null;
   D._8910RoundDone = {};
   var g=window._kMasaG||{m1K:[],m1S:[],m2K:[],m2S:[]};
-  D.round.masa1={A:g.m1K.slice(),B:g.m1S.slice()};
-  D.round.masa2={A:g.m2K.slice(),B:g.m2S.slice()};
+  var _gm=g.masalar||[{K:g.m1K,S:g.m1S},{K:g.m2K,S:g.m2S}];
+  D.round.masa1={A:_gm[0].K.slice(),B:_gm[0].S.slice()};
+  D.round.masa2={A:_gm[1].K.slice(),B:_gm[1].S.slice()};
+  if(_gm[2]){ D.round.masa3={A:_gm[2].K.slice(),B:_gm[2].S.slice()}; D.round.masa3active=true; }
+  else { D.round.masa3=null; D.round.masa3active=false; }
   D.round.masa1active=true; D.round.masa2active=true; D.round.partners={};
   D.round.turId = Date.now(); // bu turdaki oyunları tanımak için (her oyun roundSnapshot'ında saklanır)
   D.round.ortaksizDisarida = (_kOrtakDegil && _kOrtakDegil.length) ? { turId: D.round.turId, liste: _kOrtakDegil.slice() } : null;
@@ -10352,14 +10421,12 @@ function kartOnayla(){
   _siraliSira=[]; _siraliOyunIdx=0;
 
   // 9 kişi + iki masaya ortak: aynı oyuncunun 2 kartı olabilir
-  var ortakBilgi={}; // {oyuncu: {m1: 'A'|'B'|null, m2: 'A'|'B'|null}}
+  var ortakBilgi={}; // {oyuncu: {m1: 'A'|'B'|null, m2: ..., m3: ...}}
   for(var di=0;di<_kDamKartlar.length;di++){
     var dk=_kDamKartlar[di].kart, dp=_kDamKartlar[di].oyuncu;
     if(!ortakBilgi[dp]) ortakBilgi[dp]={m1:null,m2:null};
-    if(dk.tip==='as'&&dk.renk==='k'){ortakBilgi[dp].m1='A';D.round.masa1.A.push(dp);}
-    else if(dk.tip==='as'&&dk.renk==='s'){ortakBilgi[dp].m1='B';D.round.masa1.B.push(dp);}
-    else if(dk.tip==='kral'&&dk.renk==='k'){ortakBilgi[dp].m2='A';D.round.masa2.A.push(dp);}
-    else if(dk.tip==='kral'&&dk.renk==='s'){ortakBilgi[dp].m2='B';D.round.masa2.B.push(dp);}
+    var dm=_kTipMasa(dk.tip), dt=dk.renk==='k'?'A':'B';
+    if(dm&&D.round['masa'+dm]){ ortakBilgi[dp]['m'+dm]=dt; D.round['masa'+dm][dt].push(dp); }
   }
   for(var dp in ortakBilgi){ D.round.partners[dp]=ortakBilgi[dp]; }
 
@@ -10492,7 +10559,7 @@ function playClap() {
 var _masallahKuyruk = [];
 
 function showOyunSonucu(masa, totK, totS, totKpi, totSpi, rubikon, winTeam, payMap, onTamam) {
-  var masaData = masa === 1 ? D.round.masa1 : D.round.masa2;
+  var masaData = _masaD(masa);
   var teamA = masaData ? (masaData.A || []) : [];
   var teamB = masaData ? (masaData.B || []) : [];
   var sessCount = D.sessGames ? D.sessGames.length : 0;
