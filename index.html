@@ -2719,7 +2719,7 @@ function ekMasaEvet() {
   var a = _ekMasaAdaylari();
   if (!a) { toast('Masa 2 için 4 kişi gerekli'); return; }
   var kl = [{s:'♥',r:'K'},{s:'♦',r:'K'},{s:'♠',r:'S'},{s:'♣',r:'S'}];
-  if (a.disari.length === 5) kl.push({s:'Q',r:'D'}); // dam: dışarıda kalır
+  if (a.disari.length === 5) kl.push({s:'♠',r:'D',tl:'Q'}); // dam (Q♠): dışarıda kalır
   var kartlar = _kShuffle(kl);
   window._ekc = { oyuncular: a.disari, kartlar: kartlar, acik: kartlar.map(function(){return null;}), eslesen: {}, secilen: null };
   _ekcCiz();
@@ -2734,16 +2734,18 @@ function _ekcCiz() {
   var oh = '';
   e.oyuncular.forEach(function(p, i) {
     var k = e.eslesen[p], sel = e.secilen === p;
-    var renk = k ? (k.r === 'K' ? '#b91c1c' : k.r === 'D' ? '#7c3aed' : '#111') : '';
-    oh += '<div onclick="_ekcOyuncu(' + i + ')" style="padding:10px 6px;border:2px solid ' + (sel ? 'var(--g2)' : k ? 'var(--g1)' : 'var(--bd2)') + ';background:' + (sel ? 'var(--g2)' : 'var(--bg2)') + ';color:' + (sel ? '#fff' : 'var(--tx1)') + ';border-radius:8px;text-align:center;font-weight:700;font-size:1.05rem;cursor:pointer;user-select:none;-webkit-user-select:none">' + p.split(' ')[0] + (k ? ' <span style="color:' + renk + '">' + k.s + '</span>' : '') + '</div>';
+    var renk = k ? (k.r === 'K' ? '#cc0000' : '#111') : '';
+    oh += '<div onclick="_ekcOyuncu(' + i + ')" style="padding:10px 6px;border:2px solid ' + (sel ? 'var(--g2)' : k ? 'var(--g1)' : 'var(--bd2)') + ';background:' + (sel ? 'var(--g2)' : 'var(--bg2)') + ';color:' + (sel ? '#fff' : 'var(--tx1)') + ';border-radius:8px;text-align:center;font-weight:700;font-size:1.05rem;cursor:pointer;user-select:none;-webkit-user-select:none">' + p.split(' ')[0] + (k ? ' <span style="color:' + renk + '">' + (k.tl || '') + k.s + '</span>' : '') + '</div>';
   });
   document.getElementById('ekc-oyuncular').innerHTML = oh;
   document.getElementById('ekc-kartlar').style.gridTemplateColumns = 'repeat(' + e.kartlar.length + ',1fr)';
   var kh = '';
   e.kartlar.forEach(function(k, i) {
     var a = e.acik[i];
-    if (a) kh += '<div style="border:2px solid var(--bd2);border-radius:10px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;color:' + (k.r === 'K' ? '#b91c1c' : '#111') + '"><div style="font-size:1.8rem">' + k.s + '</div><div style="font-size:.7rem;color:var(--tx3)">' + a.split(' ')[0] + '</div></div>';
-    else kh += '<div onclick="_ekcKart(' + i + ')" style="border:2px solid var(--bd2);border-radius:10px;height:84px;background:var(--g1);opacity:' + (e.secilen ? '1' : '.4') + ';cursor:pointer"></div>';
+    var kr = k.r === 'K' ? '#cc0000' : '#111';
+    // Ana kart çekme ekranıyla aynı görünüm: açık kart (harf+simge, sahibi) / kapalı kart (kart sırtı)
+    if (a) kh += '<div style="border:2px solid ' + kr + ';border-radius:10px;padding:8px 2px;text-align:center;background:#fff;box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:1.4rem;color:' + kr + ';font-weight:900">' + (k.tl || '') + k.s + '</div><div style="font-size:.8rem;color:var(--tx2);font-weight:700">' + a.split(' ')[0] + '</div></div>';
+    else kh += '<div onclick="_ekcKart(' + i + ')" style="border:2px solid var(--bd2);border-radius:10px;padding:12px 4px;background:var(--g1);opacity:' + (e.secilen ? '1' : '.4') + ';cursor:pointer;user-select:none;-webkit-user-select:none"><div class="kb-sm"></div></div>';
   });
   document.getElementById('ekc-kartlar').innerHTML = kh;
   document.getElementById('ekc-aksiyon').innerHTML = tamam
@@ -2773,6 +2775,7 @@ function ekMasaBaslat() {
   closeOv('ov-ek-masa-cek');
   D.round.masa2 = { A: K, B: S };
   D.round.masa2active = true; // turId aynı kalır: iki masa bitince kart çekilir
+  D.round.ekMasa2 = true;     // sonradan kurulan masa: masa 1 dışındakiler bu elde dışarıda sayılır
   if (!D.skorTakip) D.skorTakip = {};
   D.skorTakip.m2 = { turler: [] };
   if (D.dagitici) { delete D.dagitici['2_sira']; delete D.dagitici['2_idx']; delete D.dagitici['2_baz']; delete D.dagitici[2]; }
@@ -3873,8 +3876,8 @@ function _6kMasaKur() {
 
   D.round.masa1 = { A: kirmizilar.slice(), B: siyahlar.slice() };
   D.round.masa1active = true;
-  D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false; D.round.masa3active = false;
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
+  D.round.masa2active = false; D.round.masa3active = false; D.round.ekMasa2 = false;
   D.round.partners = {};
 
   var _ortaksiz = (_6k.ortaksiz || []).slice();
@@ -4800,8 +4803,8 @@ function _7kMasaKur() {
 
   D.round.masa1 = { A: kirmizilar.slice(), B: siyahlar.slice() };
   D.round.masa1active = true;
-  D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false; D.round.masa3active = false;
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
+  D.round.masa2active = false; D.round.masa3active = false; D.round.ekMasa2 = false;
   D.round.partners = {};
 
   var _ortaksiz = (_7k.ortaksiz || []).slice();
@@ -5023,8 +5026,8 @@ function _4kKurMasa(kirmizi, siyah) {
   D.siraliMod4 = true;
   D.round.masa1 = {A: kirmizi.slice(), B: siyah.slice()};
   D.round.masa1active = true;
-  D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false; D.round.masa3active = false;
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
+  D.round.masa2active = false; D.round.masa3active = false; D.round.ekMasa2 = false;
   D.round.partners = {};
   D.sess.mPuan = parseFloat(document.getElementById('m-puan').value) || 0;
   D.sess.mPişti = parseFloat(document.getElementById('m-pişti').value) || 0;
@@ -5366,8 +5369,8 @@ function kurSiraliOyun(idx) {
 
   D.round.masa1 = { A: [k1, k2], B: [s1, s2] };
   D.round.masa1active = true;
-  D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
-  D.round.masa2active = false; D.round.masa3active = false;
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
+  D.round.masa2active = false; D.round.masa3active = false; D.round.ekMasa2 = false;
   D.round.partners = {};
   D.round.partners[dis] = { m1: disTakim, m2: null };
   // Dışarıdaki oyuncuyu doğru takıma ekle
@@ -5565,9 +5568,9 @@ function startPlay() {
   D.round.masa1 = { A: [t1[0],t1[1]].filter(Boolean), B: [t1[2],t1[3]].filter(Boolean) };
   D.round.masa2 = { A: [t2[0],t2[1]].filter(Boolean), B: [t2[2],t2[3]].filter(Boolean) };
   D.round.masa1active = t1ok;
-  D.round.turId = Date.now(); // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu masa düzeninin kimliği (oyunlar roundSnapshot ile saklar)
   D.round.masa2active = t2ok;
-  D.round.masa3active = false;
+  D.round.masa3active = false; D.round.ekMasa2 = false;
 
   // Taslaktaki ortak seçimleri artık gerçek masa düzenine aktar
   // (sadece şu an dışarıda olup en az bir masaya ortak seçilenler)
@@ -9013,7 +9016,7 @@ function undoGame(gameId) {
         D.round.masa1 = { A: [_siraliSira[rot[0]], _siraliSira[rot[1]]], B: [_siraliSira[rot[2]], _siraliSira[rot[3]]] };
         D.round.masa1[disTakim === 'A' ? 'A' : 'B'].push(dis);
         D.round.masa1active = true;
-        D.round.masa2active = false; D.round.masa3active = false;
+        D.round.masa2active = false; D.round.masa3active = false; D.round.ekMasa2 = false;
         D.round.partners = {};
         D.round.partners[dis] = { m1: disTakim, m2: null };
       }
@@ -10679,7 +10682,7 @@ function kartOnayla(){
   if(_gm[2]){ D.round.masa3={A:_gm[2].K.slice(),B:_gm[2].S.slice()}; D.round.masa3active=true; }
   else { D.round.masa3=null; D.round.masa3active=false; }
   D.round.masa1active=true; D.round.masa2active=true; D.round.partners={};
-  D.round.turId = Date.now(); // bu turdaki oyunları tanımak için (her oyun roundSnapshot'ında saklanır)
+  D.round.turId = Date.now(); D.round.ekMasa2 = false; // bu turdaki oyunları tanımak için (her oyun roundSnapshot'ında saklanır)
   D.round.ortaksizDisarida = (_kOrtakDegil && _kOrtakDegil.length) ? { turId: D.round.turId, liste: _kOrtakDegil.slice() } : null;
   D.siraliMod=false; D.siraliSira=[]; D.siraliOyunIdx=0; D.sirali10=false;
   _siraliSira=[]; _siraliOyunIdx=0;
