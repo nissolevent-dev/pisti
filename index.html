@@ -147,6 +147,7 @@ button,.btn,.chip{touch-action:manipulation}
   <div class="hdr-r">
     <span class="sync" id="sync-dot"></span>
     <button class="hbtn" onclick="ustOyuncuDugmesi()">+/- Oyuncu</button>
+    <button class="hbtn" onclick="sayfaYenile()" aria-label="Sayfayı yenile" title="Yenile" style="padding-left:10px;padding-right:10px;font-size:1.05rem;line-height:1">⟳</button>
   </div>
 </div>
 
@@ -2384,6 +2385,16 @@ function masaDuzeniIptalOyunaDon() {
 
 // Üstteki "+/- Oyuncu" düğmesi: masa düzeni ekranındaki "Oturuma oyuncu ekle" ile aynı iş
 // (bugünkü oyuncular ekranına gider; hangi sekmede olunursa olunsun önce Oyun sekmesine geçer)
+// Ana ekrana eklenmiş uygulamada (PWA) tarayıcı yenileme düğmesi yok: sayfanın en güncel halini indirip yeniden yükle
+function sayfaYenile() {
+  try { toast('Yenileniyor…'); } catch (e) {}
+  var yukle = function() { location.reload(); };
+  try {
+    fetch(location.pathname, { cache: 'reload' }).then(yukle, yukle);
+    setTimeout(yukle, 2500); // ağ yavaşsa beklemeden yenile
+  } catch (e) { yukle(); }
+}
+
 function ustOyuncuDugmesi() {
   var sekme = document.querySelector('.tabs .tab');
   if (sekme && typeof goTab === 'function') goTab('oyun', sekme);
