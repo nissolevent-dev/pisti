@@ -2591,7 +2591,90 @@ function ortakEkleBasla(mevcutDaCeksin) {
   closeOv('ov-ortak-ekle');
   var d = _ortakEkleDurum();
   if (!d) { toast('Ortak eklenecek oyun bulunamadı'); return; }
+  if (d.masalar.length === 1) {
+    // Tek masa: 6 kişilik oturumdaki dışarıdan ortak çekimi gibi (tek kapalı deste, renk takımı belirler)
+    var basla = function() { _otBaslat(d.masalar[0], d.yeni.slice(), mevcutDaCeksin, d.mevcut); };
+    if (D.sess.players.length === 6) { window._dortE2Sonra = basla; ask6KisiDortE2(); }
+    else basla();
+    return;
+  }
   _ocBaslat(d.masalar, d.yeni.slice(), mevcutDaCeksin, d.mevcut);
+}
+
+// ── Tek masaya dışarıdan ortak çekimi (52'lik tek kapalı deste) ──
+// Kırmızı kart → Kırmızı takım, siyah → Siyah takım. Herkes çekince denge kontrol edilir:
+// takımların ortak sayısı farkı en fazla 1 olmalı; yalnız 6 kişide "4'e 2 var" ise iki ortak aynı takıma düşebilir.
+// Kural tutmazsa çekenler yeniden çeker.
+function _otBaslat(m, yeniler, mevcutDaCeksin, mevcutListe, sonra) {
+  var ortak = D.round.partners || {}, mevcut = (mevcutListe || []).filter(function(p) { return _ortakBuMasada(ortak[p], m); });
+  var ex = { A: 0, B: 0 };
+  if (!mevcutDaCeksin) mevcut.forEach(function(p) { ex[ortak[p]['m' + m]]++; });
+  var cekenler = (mevcutDaCeksin ? mevcut.concat(yeniler) : yeniler.slice());
+  window._ot = { m: m, cekenler: cekenler, ex: ex, deste: _6kDeste52(), cekilen: {}, secilen: cekenler.length === 1 ? cekenler[0] : null,
+                 mevcutDaCeksin: mevcutDaCeksin, mevcut: mevcut, sonra: sonra || null, uyari: '' };
+  _otCiz();
+  document.getElementById('ov-ortak-cek').classList.add('on');
+}
+function _otKuralTamam() {
+  var o = window._ot, K = o.ex.A, S = o.ex.B;
+  o.cekenler.forEach(function(p) { var k = o.cekilen[p]; if (k) { if (k.renk === 'K') K++; else S++; } });
+  if (Math.abs(K - S) <= 1) return true;
+  return (K + S === 2 && D.sess.players.length === 6 && !!D.sess.dortE2);
+}
+function _otCiz() {
+  var o = window._ot; if (!o) return;
+  var hepsi = o.cekenler.every(function(p) { return o.cekilen[p]; });
+  var kalanAd = o.mevcut.length && !o.mevcutDaCeksin ? ' ' + _oeAd(o.mevcut) + ' yerinde kalıyor.' : '';
+  var cok = _aktifMasalar().length > 1;
+  var ac = (cok ? 'Masa ' + o.m + ': ' : '') + 'Kırmızı kart çeken Kırmızı takıma, siyah çeken Siyah takıma ortak olur.' + kalanAd;
+  if (D.sess.players.length === 6) ac += ' 4\'e 2 ' + (D.sess.dortE2 ? 'var: iki ortak aynı takıma düşebilir.' : 'yok: ortaklar ayrı takımlara düşmeli.');
+  document.getElementById('oc-aciklama').textContent = o.uyari || (hepsi ? 'Herkes çekti. Ortakları eklemek için onayla.' : ac + ' Önce ismine, sonra kapalı karta dokun.');
+  var oh = '';
+  o.cekenler.forEach(function(p, i) {
+    var k = o.cekilen[p], sel = o.secilen === p, kr = k ? (k.renk === 'K' ? '#cc0000' : '#111') : '';
+    oh += '<div onclick="_otOyuncu(' + i + ')" style="padding:8px 4px;border:2px solid ' + (sel ? 'var(--g2)' : k ? kr : 'var(--bd2)') + ';background:' + (sel ? 'var(--g2)' : k && k.renk === 'K' ? '#fef2f2' : 'var(--bg2)') + ';color:' + (sel ? '#fff' : k ? kr : 'var(--tx1)') + ';border-radius:8px;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none">' +
+      _cekEtiket(p.split(' ')[0], k || null) + (k ? '<div style="font-size:.72rem;font-weight:700">' + (k.renk === 'K' ? 'Kırmızı' : 'Siyah') + ' takım</div>' : '') + '</div>';
+  });
+  document.getElementById('oc-oyuncular').innerHTML = oh;
+  var kd = document.getElementById('oc-kartlar');
+  kd.style.gridTemplateColumns = '1fr'; kd.style.justifyItems = 'center';
+  var akt = !!o.secilen && !hepsi;
+  var dd = document.getElementById('oc-deste');
+  if (!dd || dd.parentNode !== kd) { kd.innerHTML = '<div id="oc-deste" style="display:flex;justify-content:center"></div>'; dd = document.getElementById('oc-deste'); }
+  dd.innerHTML = '<div onclick="_otKart()" style="border:2px solid var(--bd2);border-radius:14px;padding:20px 16px;width:88px;background:var(--g1);opacity:' + (akt ? '1' : '0.35') + ';cursor:' + (akt ? 'pointer' : 'default') + ';user-select:none;-webkit-user-select:none"><div class="kb"></div></div>';
+  document.getElementById('oc-aksiyon').innerHTML = (hepsi && !o.uyari) ? '<button class="btn bp bfw" onclick="_otOnayla()">Ortakları ekle, oyuna dön</button>' : '';
+}
+function _otOyuncu(i) {
+  var o = window._ot, p = o.cekenler[i];
+  if (o.uyari) return;
+  if (o.cekilen[p]) { delete o.cekilen[p]; o.secilen = p; _otCiz(); return; } // yanlış çekim: geri al
+  o.secilen = o.secilen === p ? null : p; _otCiz();
+}
+function _otKart() {
+  var o = window._ot;
+  if (!o || !o.secilen || o.uyari || o.cekilen[o.secilen]) return;
+  if (!o.deste.length) o.deste = _6kDeste52();
+  var k = o.deste.pop();
+  o.cekilen[o.secilen] = k;
+  var kalan = o.cekenler.filter(function(p) { return !o.cekilen[p]; });
+  o.secilen = kalan.length === 1 ? kalan[0] : null;
+  if (!kalan.length && !_otKuralTamam()) {
+    o.uyari = '⚠️ ' + (D.sess.players.length === 6 ? 'Aynı renk (4\'e 2 yok)! ' : 'Takımlar dengesiz! ') + 'Yeniden çekin.';
+    setTimeout(function() {
+      if (window._ot !== o) return;
+      o.cekilen = {}; o.uyari = ''; o.secilen = o.cekenler.length === 1 ? o.cekenler[0] : null; _otCiz();
+    }, 1600);
+  }
+  _otCiz();
+  _kartFlas('oc-deste', k);
+}
+function _otOnayla() {
+  var o = window._ot; if (!o) return;
+  var kartlar = o.cekenler.map(function(p) { var k = o.cekilen[p]; return { m: o.m, t: k.renk === 'K' ? 'A' : 'B', s: _kartYazi(k), sahip: p }; });
+  window._ot = null;
+  window._oc = { masalar: [o.m], cekenler: o.cekenler, kartlar: kartlar, masaKalan: {}, secilen: null, sonra: o.sonra,
+                 mevcutDaCeksin: o.mevcutDaCeksin, mevcut: o.mevcut, cok: false };
+  ortakEkleOnayla();
 }
 // masalar: ortak olunabilecek masalar; cekenler: kart çekecek yeni kişiler;
 // mevcut: bu masalardaki mevcut ortaklar (mevcutDaCeksin ise onlar da yeniden çeker, değilse yerinde kalır)
@@ -2661,7 +2744,8 @@ function _ocCiz() {
       kh += '<div onclick="_ocKart(' + i + ')" style="border:2px solid var(--bd2);border-radius:10px;aspect-ratio:.7;background:var(--g1);opacity:' + (o.secilen ? '1' : '.45') + ';cursor:pointer"></div>';
     }
   });
-  document.getElementById('oc-kartlar').innerHTML = kh;
+  var _kd = document.getElementById('oc-kartlar'); _kd.style.gridTemplateColumns = 'repeat(4,1fr)'; _kd.style.justifyItems = '';
+  _kd.innerHTML = kh;
   document.getElementById('oc-aksiyon').innerHTML = tamam ? '<button class="btn bp bfw" onclick="ortakEkleOnayla()">Ortakları ekle, oyuna dön</button>' : '';
 }
 function _ocOyuncu(i) {
@@ -2717,7 +2801,6 @@ function ortakEkleOnayla() {
   switchMasa(o.masalar[0]);
   toast('Ortak eklendi: ' + ozet.join(', '));
   if (o.sonra) setTimeout(o.sonra, 500);
-  else if (n === 6) setTimeout(function() { window._dortE2Sadece = true; ask6KisiDortE2(); }, 500); // sonraki 6 kişilik oyunlar için
 }
 function ekMasaEvet() {
   closeOv('ov-ek-masa');
@@ -2835,10 +2918,10 @@ function _ekDamOrtakOl(i, m) {
   var p = D.sess.players[i]; closeOv('ov-ortak-ekle'); if (!p) return;
   var mevcutM = function(mm) { var ortak = D.round.partners || {}; return Object.keys(ortak).filter(function(x) { return _ortakBuMasada(ortak[x], mm); }); };
   if (m === 12) { // iki masaya da: önce masa 1'in, sonra masa 2'nin takımı çekilir
-    _ocBaslat([1], [p], false, mevcutM(1), function() { _ocBaslat([2], [p], false, mevcutM(2)); });
+    _otBaslat(1, [p], false, mevcutM(1), function() { _otBaslat(2, [p], false, mevcutM(2)); });
     return;
   }
-  _ocBaslat([m], [p], false, mevcutM(m));
+  _otBaslat(m, [p], false, mevcutM(m));
 }
 
 function toS3(ekMasaSorma) {
@@ -2972,6 +3055,7 @@ function secDortE2(val) {
   saveD();
   closeOv('ov-4e2');
   _dortE2Yaz();
+  if (window._dortE2Sonra) { var f = window._dortE2Sonra; window._dortE2Sonra = null; f(); return; }
   if (window._dortE2Sadece) { window._dortE2Sadece = false; toast('4\'e 2: ' + (val ? 'var' : 'yok')); return; }
   show6KisiKartCekme();
 }
