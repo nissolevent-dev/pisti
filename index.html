@@ -480,6 +480,10 @@ button,.btn,.chip{touch-action:manipulation}
       <button class="btn bo bs" onclick="kartCekmeVazgec('ov-6kart')">Vazgeç</button>
     </div>
     <button class="btn bo bfw gonullu-dugme" onclick="gonulluAc()" style="font-size:.8rem;padding:7px 10px;margin-bottom:10px">🙋 Bu oyunda dışarıda kalmak isteyen var</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:.8rem;margin:-2px 0 8px;padding:6px 10px;background:var(--bg2);border-radius:8px">
+      <span id="6kart-4e2">4'e 2: —</span>
+      <button class="btn bo bs" style="font-size:.75rem;padding:4px 10px" onclick="dortE2Degistir()">Değiştir</button>
+    </div>
     <div id="6kart-tur" style="display:none;font-size:.95rem;font-weight:700;color:var(--g1);text-align:center;margin-bottom:6px"></div>
     <p id="6kart-aciklama" style="font-size:.78rem;color:var(--tx3);margin-bottom:10px"></p>
     <div id="6kart-oyuncular" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px"></div>
@@ -2713,6 +2717,7 @@ function ortakEkleOnayla() {
   switchMasa(o.masalar[0]);
   toast('Ortak eklendi: ' + ozet.join(', '));
   if (o.sonra) setTimeout(o.sonra, 500);
+  else if (n === 6) setTimeout(function() { window._dortE2Sadece = true; ask6KisiDortE2(); }, 500); // sonraki 6 kişilik oyunlar için
 }
 function ekMasaEvet() {
   closeOv('ov-ek-masa');
@@ -2966,7 +2971,20 @@ function secDortE2(val) {
   D.sess.dortE2 = val;
   saveD();
   closeOv('ov-4e2');
+  _dortE2Yaz();
+  if (window._dortE2Sadece) { window._dortE2Sadece = false; toast('4\'e 2: ' + (val ? 'var' : 'yok')); return; }
   show6KisiKartCekme();
+}
+// 6 kişilik kart çekme ekranında 4'e 2 ayarı görünür ve değiştirilebilir
+function _dortE2Yaz() {
+  var el = document.getElementById('6kart-4e2');
+  if (el) el.innerHTML = '4\'e 2: <b>' + (D.sess && D.sess.dortE2 ? 'Var' : 'Yok') + '</b>' + (D.sess && D.sess.dortE2 ? ' <span style="color:var(--tx3)">(iki ortak aynı takıma düşebilir)</span>' : ' <span style="color:var(--tx3)">(ortaklar ayrı takımlara)</span>');
+}
+function dortE2Degistir() {
+  D.sess.dortE2 = !D.sess.dortE2;
+  saveD();
+  _dortE2Yaz();
+  toast('4\'e 2: ' + (D.sess.dortE2 ? 'var' : 'yok'));
 }
 
 function _6kDevamEdenTur() {
@@ -2995,6 +3013,7 @@ function _6kDevamEdenTur() {
 }
 
 function show6KisiKartCekme() {
+  setTimeout(_dortE2Yaz, 0);
   if (_devamEdenCekilisVarMi('6k')) {
     // Başka bir cihaz zaten bu çekilişi başlattı — aynı kartlarla ona katıl
     _rotasyonDurumunuYukle();
