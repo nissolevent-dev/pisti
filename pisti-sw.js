@@ -11,7 +11,12 @@ self.addEventListener('push', function (e) {
   var d = p.data || {}, n = p.notification || {};
   var baslik = d.title || n.title || 'Pişti 🃏';
   var govde = d.body || n.body || 'Kim var?';
-  e.waitUntil(self.registration.showNotification(baslik, {
+  var isler = [];
+  // Sohbet bildiriminde ana ekrandaki uygulama ikonuna okunmamış mesaj sayısı
+  if (d.sohbet && self.navigator && 'setAppBadge' in self.navigator) {
+    isler.push(self.navigator.setAppBadge(Number(d.rozet) || 1).catch(function () {}));
+  }
+  isler.push(self.registration.showNotification(baslik, {
     body: govde,
     icon: 'icon-192.png',
     badge: 'icon-192.png',
@@ -19,6 +24,7 @@ self.addEventListener('push', function (e) {
     renotify: true,
     data: { gun: d.gun || '', url: d.url || '', sohbet: !!d.sohbet }
   }));
+  e.waitUntil(Promise.all(isler));
 });
 
 self.addEventListener('notificationclick', function (e) {
