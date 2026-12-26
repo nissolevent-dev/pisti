@@ -105,7 +105,7 @@ jobs:
           const webpush = require('web-push');
 
           const DB_URL = 'https://pisti-2f056-default-rtdb.europe-west1.firebasedatabase.app';
-          const VAPID_ACIK = 'BNIJ6_b47nZk0g2nboe8QYKGQq6s3r-yKZL3JcqBvxSg0kjN4_nsEN8pUgTsyDhVc3cbdieLFmE1uI_VXwO_BcY';
+          const VAPID_ACIK = 'BPskkT5yuWGwbczyMmsv5-ccotj8vAUME_4AkW3Ad8F9T1WNask1McxDxqmPr3DFAH-N_paqlH8L1EpyH3wJbQM';
           const VAPID_KONU = 'https://nissolevent-dev.github.io/pisti/';
 
           // Cron ifadesi → bildirim türü. gunFark: anketin günü (0 = bugün, 1 = yarın)
