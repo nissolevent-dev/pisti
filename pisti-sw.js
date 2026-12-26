@@ -1,6 +1,6 @@
 // Pişti — bildirim service worker'ı
 // GitHub'daki zamanlanmış görevin (bildirim/gonder.js) gönderdiği bildirimleri gösterir,
-// bildirime dokununca uygulamayı "Kim var?" anketiyle açar.
+// bildirime dokununca uygulamayı "Kim var?" anketiyle (sohbet bildiriminde sohbet ekranıyla) açar.
 
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
@@ -17,7 +17,7 @@ self.addEventListener('push', function (e) {
     badge: 'icon-192.png',
     tag: d.tag || 'pisti-anket',
     renotify: true,
-    data: { gun: d.gun || '', url: d.url || '' }
+    data: { gun: d.gun || '', url: d.url || '', sohbet: !!d.sohbet }
   }));
 });
 
@@ -25,13 +25,14 @@ self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var veri = e.notification.data || {};
   var gun = veri.gun || '';
+  var sohbet = !!veri.sohbet;
   var taban = veri.url || self.registration.scope;
-  var hedef = taban + (taban.indexOf('?') >= 0 ? '&' : '?') + 'anket=' + encodeURIComponent(gun);
+  var hedef = taban + (taban.indexOf('?') >= 0 ? '&' : '?') + (sohbet ? 'sohbet=1' : 'anket=' + encodeURIComponent(gun));
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (pencereler) {
     for (var i = 0; i < pencereler.length; i++) {
       var c = pencereler[i];
       if ('focus' in c) {
-        c.postMessage({ tip: 'anket', gun: gun });
+        c.postMessage(sohbet ? { tip: 'sohbet' } : { tip: 'anket', gun: gun });
         return c.focus();
       }
     }
