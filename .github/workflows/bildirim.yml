@@ -381,8 +381,10 @@ jobs:
                 baslik = '💬 ' + adlariBirlestir(yazanlar) + ': ' + bunlar.length + ' yeni mesaj';
                 govde = (yazanlar.length > 1 ? ilkAd(sonM.kim) + ': ' : '') + kisa(sonM.metin);
               }
+              // Uygulama ikonundaki sayı: kişinin okumadığı toplam mesaj
+              const rozet = Object.values(ham).filter(m => m && m.kim && m.kim !== ben && m.t > okunan).length || bunlar.length;
               gonderilen++;
-              const veri = JSON.stringify({ data: { title: baslik, body: govde, url: k.url || '', tag: 'pisti-sohbet', sohbet: true } });
+              const veri = JSON.stringify({ data: { title: baslik, body: govde, url: k.url || '', tag: 'pisti-sohbet', sohbet: true, rozet } });
               try {
                 await webpush.sendNotification(ab, veri, { TTL: 21600, urgency: 'normal' });
                 basarili++;
