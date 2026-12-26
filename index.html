@@ -1623,6 +1623,12 @@ function _sohbetRozet() {
   var n = _sohbetAcik ? 0 : _sohbetOkunmamis();
   el.style.display = n ? '' : 'none';
   el.textContent = n > 99 ? '99+' : n;
+  // Ana ekrandaki uygulama ikonundaki sayı (destekleyen telefonlarda)
+  try {
+    if (_benKim() && 'setAppBadge' in navigator) {
+      if (n) navigator.setAppBadge(n).catch(function() {}); else navigator.clearAppBadge().catch(function() {});
+    }
+  } catch (e) {}
 }
 function _sohbetOkunduYaz() {
   var a = _sohbetBenAnahtar(); if (!a || !_sohbetMesajlar.length) return;
