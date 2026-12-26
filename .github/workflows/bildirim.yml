@@ -68,7 +68,9 @@ jobs:
             # Anket cevabı bildirimleri gece (00:00–09:00) bekletilir, sabah toplu gider
             C=null
             if [ "$SA" -ge 900 ]; then C=$(curl -s --max-time 20 "$DB/pisti_bildirim/cevapOlay.json?shallow=true"); fi
-            if { [ -z "$V" ] || [ "$V" = "null" ]; } && { [ -z "$C" ] || [ "$C" = "null" ]; }; then
+            # Sohbette yeni mesaj var mı?
+            M=$(curl -s --max-time 20 "$DB/pisti_bildirim/sohbetOlay.json?shallow=true")
+            if { [ -z "$V" ] || [ "$V" = "null" ]; } && { [ -z "$C" ] || [ "$C" = "null" ]; } && { [ -z "$M" ] || [ "$M" = "null" ]; }; then
               echo "Bekleyen iş yok."
               echo "is=yok" >> "$GITHUB_OUTPUT"
               exit 0
@@ -331,9 +333,72 @@ jobs:
             }
           }
 
+          // ── Sohbet bildirimleri ──
+          // Uygulama her mesajda pisti_bildirim/sohbetOlay'a yazar. Burada son bildirimden sonra gelen
+          // mesajlar toplanır ve her kişiye tek bildirim gider ("💬 Willy ve Dani: 3 yeni mesaj").
+          // Gönderilmez: mesajın yazarına, mesajları sohbet ekranında zaten görmüş olana (okundu),
+          // sohbet bildirimini kapatana.
+          function sohbetAnahtar(ad) { return String(ad).replace(/[.#$\[\]\/]/g, '_'); }
+          function adlariBirlestir(a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' ve ' + a[a.length - 1]; }
+
+          async function sohbetBildir() {
+            const olay = await dbAl('pisti_bildirim/sohbetOlay');
+            if (!olay) return;
+            const simdi = await dbAl('pisti_bildirim/sohbetOlay');
+            if (simdi && simdi.t === olay.t) await dbSil('pisti_bildirim/sohbetOlay');
+
+            const son = Number(await dbAl('pisti_bildirim/sohbetBildirilen')) || 0;
+            const r = await fetch(`${DB_URL}/pisti_sohbet/mesajlar.json?orderBy=%22$key%22&limitToLast=60`);
+            if (!r.ok) throw new Error('Sohbet mesajları okunamadı (' + r.status + ')');
+            const ham = (await r.json()) || {};
+            const sinir = Math.max(son, Date.now() - 6 * 3600e3); // 6 saatten eski mesaj bildirilmez
+            const yeni = Object.values(ham).filter(m => m && m.kim && m.metin && m.t > sinir).sort((a, b) => a.t - b.t);
+            if (!yeni.length) { console.log('Bildirilecek yeni sohbet mesajı yok.'); return; }
+            await dbYaz('pisti_bildirim/sohbetBildirilen', yeni[yeni.length - 1].t);
+
+            const [kayitlar, okundu, kapali] = await Promise.all([
+              dbAl('pisti_bildirim/tokens'), dbAl('pisti_sohbet/okundu'), dbAl('pisti_sohbet/kapali')
+            ]);
+            const ilkAd = x => String(x).split(' ')[0];
+            const gorulen = new Set();
+            let gonderilen = 0, basarili = 0;
+            const silinecek = [];
+            await Promise.all(Object.entries(kayitlar || {}).map(async ([anahtar, k]) => {
+              const ab = k && k.abonelik;
+              if (!ab || !ab.endpoint || !ab.keys || gorulen.has(ab.endpoint)) return;
+              gorulen.add(ab.endpoint);
+              const ben = k.oyuncu || '', a = ben ? sohbetAnahtar(ben) : '';
+              if (a && kapali && kapali[a]) return;
+              const okunan = (a && okundu && Number(okundu[a])) || 0;
+              const bunlar = yeni.filter(m => m.kim !== ben && m.t > okunan);
+              if (!bunlar.length) return;
+              const yazanlar = [...new Set(bunlar.map(m => ilkAd(m.kim)))];
+              const sonM = bunlar[bunlar.length - 1];
+              const kisa = t => { t = String(t).replace(/\s+/g, ' '); return t.length > 140 ? t.slice(0, 137) + '…' : t; };
+              let baslik, govde;
+              if (bunlar.length === 1) { baslik = '💬 ' + yazanlar[0]; govde = kisa(sonM.metin); }
+              else {
+                baslik = '💬 ' + adlariBirlestir(yazanlar) + ': ' + bunlar.length + ' yeni mesaj';
+                govde = (yazanlar.length > 1 ? ilkAd(sonM.kim) + ': ' : '') + kisa(sonM.metin);
+              }
+              gonderilen++;
+              const veri = JSON.stringify({ data: { title: baslik, body: govde, url: k.url || '', tag: 'pisti-sohbet', sohbet: true } });
+              try {
+                await webpush.sendNotification(ab, veri, { TTL: 21600, urgency: 'normal' });
+                basarili++;
+              } catch (e) {
+                console.log('Gönderilemedi:', ben || '?', e.statusCode || '');
+                if (e.statusCode === 404 || e.statusCode === 410) silinecek.push(anahtar);
+              }
+            }));
+            for (const k of silinecek) await dbSil('pisti_bildirim/tokens/' + k);
+            console.log(`Sohbet bildirimi: ${yeni.length} mesaj · ${basarili}/${gonderilen} cihaza gitti.`);
+          }
+
           async function main() {
             await anaIs();
             try { await cevapBildir(); } catch (e) { console.error('Cevap bildirimi hatası:', e); }
+            try { await sohbetBildir(); } catch (e) { console.error('Sohbet bildirimi hatası:', e); }
           }
 
           main().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });
