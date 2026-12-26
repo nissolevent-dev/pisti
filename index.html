@@ -9185,6 +9185,17 @@ function _8910MasaBittiMi(m) {
   return !!(D._8910RoundDone && D._8910RoundDone[m]);
 }
 
+// Oyunda masaya oturmayan herkes: dışarıdan ortak olanlar + ortak olmak istemeyenler
+// (masada 4 kişi oturduysa). Ortaklar önce gelir.
+function _disaridakilerOyundan(teamA, teamB, partners) {
+  partners = partners || [];
+  var takim = (teamA || []).concat(teamB || []);
+  var masada = takim.filter(function(p) { return partners.indexOf(p) < 0; });
+  if (masada.length !== 4) return partners.slice();
+  var ortaksiz = (D.sess.players || []).filter(function(p) { return takim.indexOf(p) < 0; });
+  return partners.concat(ortaksiz);
+}
+
 function _bitirOyunDevam(masa, savedTurler) {
   var sessCount = D.sessGames ? D.sessGames.length : 0;
   var playerCount = D.sess && D.sess.players ? D.sess.players.length : 0;
@@ -9210,10 +9221,12 @@ function _bitirOyunDevam(masa, savedTurler) {
       var partners6 = lastGame6 ? lastGame6.partners : [];
       var teamA6 = lastGame6 ? lastGame6.teamA : [];
       var teamB6 = lastGame6 ? lastGame6.teamB : [];
-      if (partners6 && partners6.length === 2) {
+      // "Ortak olmak istemiyor" diyen kişi takımlarda yoktur ama o oyunda da dışarıdaydı
+      var disari6 = _disaridakilerOyundan(teamA6, teamB6, partners6);
+      if (disari6.length === 2 && (partners6 || []).length >= 1) {
         setTimeout(function() {
           closeOv('ov-skor');
-          _6kYenidenCekFromGame(teamA6, teamB6, partners6);
+          _6kYenidenCekFromGame(teamA6, teamB6, disari6);
         }, 800);
         return;
       }
@@ -9225,10 +9238,11 @@ function _bitirOyunDevam(masa, savedTurler) {
       var partners7 = lastGame7 ? lastGame7.partners : [];
       var teamA7 = lastGame7 ? lastGame7.teamA : [];
       var teamB7 = lastGame7 ? lastGame7.teamB : [];
-      if (partners7 && partners7.length === 3) {
+      var disari7 = _disaridakilerOyundan(teamA7, teamB7, partners7);
+      if (disari7.length === 3 && (partners7 || []).length >= 1) {
         setTimeout(function() {
           closeOv('ov-skor');
-          _7kYenidenCekFromGame(teamA7, teamB7, partners7);
+          _7kYenidenCekFromGame(teamA7, teamB7, disari7);
         }, 800);
         return;
       }
