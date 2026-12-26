@@ -992,7 +992,7 @@ var REF = db.ref('pisti');
 //   (bildirimleri GitHub'daki zamanlanmış görev gönderir — bildirim/gonder.js)
 // • Uygulamadan gönderme isteği: pisti_bildirim/istek (GitHub görevi birkaç dakikada bir bakar)
 // Standart Web Push (VAPID) açık anahtarı. Gizli eşi GitHub'da VAPID_GIZLI adıyla saklanır.
-var VAPID_ANAHTAR = 'BNIJ6_b47nZk0g2nboe8QYKGQq6s3r-yKZL3JcqBvxSg0kjN4_nsEN8pUgTsyDhVc3cbdieLFmE1uI_VXwO_BcY';
+var VAPID_ANAHTAR = 'BPskkT5yuWGwbczyMmsv5-ccotj8vAUME_4AkW3Ad8F9T1WNask1McxDxqmPr3DFAH-N_paqlH8L1EpyH3wJbQM';
 var BREF = db.ref('pisti_bildirim');
 var AREF = db.ref('pisti_anket');
 // • "Sen kimsin?" bölümünde seçilmiş isimler: pisti_kisiler/<isim> = {ad, t}  (listeden düşmeleri için)
@@ -1588,7 +1588,7 @@ window.addEventListener('load', function() { try { _anketBaslat(); } catch (e) {
 // (bildirim, mesajı zaten okumuş olanlara gönderilmez). Sohbet bildirimi kapatanlar: pisti_sohbet/kapali/<isim>.
 // Bildirimi GitHub'daki görev gönderir: uygulama pisti_bildirim/sohbetOlay'a "yeni mesaj var" yazar.
 var SREF = db.ref('pisti_sohbet');
-var _sohbetMesajlar = [], _sohbetOkundu = {}, _sohbetKapali = {}, _sohbetAcik = false;
+var _sohbetMesajlar = [], _sohbetOkundu = {}, _sohbetKapali = {}, _sohbetAcik = false, _sohbetWorker = '';
 var SOHBET_GUN = 30;
 function _sohbetBenAnahtar() { var b = _benKim(); return b ? _anketAnahtar(b) : ''; }
 function _sohbetEsc(t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -1605,6 +1605,7 @@ function _sohbetBaslat() {
   });
   SREF.child('okundu').on('value', function(snap) { _sohbetOkundu = snap.val() || {}; _sohbetRozet(); });
   SREF.child('kapali').on('value', function(snap) { _sohbetKapali = snap.val() || {}; _sohbetBildirimDugme(); });
+  BREF.child('sohbetWorker').on('value', function(snap) { var v = snap.val(); _sohbetWorker = (typeof v === 'string' && /^https:\/\/[^\s]+\.workers\.dev$/.test(v)) ? v : ''; });
   var m = /[?&]sohbet=1/.exec(location.search);
   if (m) { setTimeout(sohbetAc, 300); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
   if ('serviceWorker' in navigator) {
@@ -1709,6 +1710,8 @@ function sohbetGonder() {
   ta.value = ''; ta.style.height = 'auto';
   SREF.child('mesajlar').push({ kim: ben, metin: metin, t: t }).then(function() {
     BREF.child('sohbetOlay').set({ t: t, kim: ben }).catch(function() {});
+    // Anlık bildirim (Cloudflare Worker); çalışmazsa GitHub'daki 5 dakikalık kontrol yedek olarak gönderir
+    if (_sohbetWorker) { try { fetch(_sohbetWorker, { method: 'POST', body: String(t), keepalive: true }).catch(function() {}); } catch (e) {} }
   }).catch(function(e) { toast('Mesaj gönderilemedi, internet bağlantını kontrol et'); ta.value = metin; });
   var a = _sohbetBenAnahtar(); if (a) { _sohbetOkundu[a] = t; SREF.child('okundu/' + a).set(t).catch(function() {}); }
 }
