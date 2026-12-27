@@ -410,8 +410,11 @@ button,.btn,.chip{touch-action:manipulation}
 </div>
 
 <div id="pg-stat" class="pg">
+  <div class="sec">🏆 Rekorlar <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--tx3)">· tüm zamanlar</span></div>
   <div class="stgrid" id="st-summary"></div>
-  <div class="sec">Oyuncu Bazli</div>
+  <div id="st-yil-bar"></div>
+  <div class="stgrid" id="st-summary2"></div>
+  <div class="sec" id="st-oyuncu-baslik">Oyuncu Bazlı</div>
   <div id="st-players"></div>
   <div class="sec">Tüm Oyunlar</div>
   <div id="st-games"></div>
@@ -7477,8 +7480,69 @@ function renderLdg(elId, players, ldg) {
 }
 
 // ── ISTATISTIK ──
+// ══ YILLIK İSTATİSTİKLER ══
+// Rekorlar tüm zamanların oyunlarından, diğer istatistikler seçili yılın oyunlarından hesaplanır.
+// Oyunlar silinmez; yıl değişince yıllık istatistikler kendiliğinden sıfırdan başlar.
+var _statYil = null; // null = içinde bulunulan yıl
+function _tarihYili(tarih, id) {
+  var pr = String(tarih || '').split('.');
+  if (pr.length >= 3 && /^\d{4}$/.test(pr[2])) return parseInt(pr[2], 10);
+  if (id && Number(id) > 1e12) return new Date(Number(id)).getFullYear();
+  return null;
+}
+function _oyunYili(g) { return g ? _tarihYili(g.date, g.id) : null; }
+function _sessYili(cs) { return cs ? _tarihYili(cs.date, cs.id) : null; }
+function _statYillari() {
+  var y = {}; y[new Date().getFullYear()] = true;
+  (D.allGames || []).forEach(function(g) { var v = _oyunYili(g); if (v) y[v] = true; });
+  return Object.keys(y).map(Number).sort(function(a, b) { return b - a; });
+}
+function statYilSec(y) { _statYil = (y === new Date().getFullYear()) ? null : y; renderStat(); }
+
 function renderStat() {
-  var games = D.allGames;
+  var buYil = new Date().getFullYear();
+  var yil = _statYil || buYil;
+  var tumOyunlar = D.allGames || [], tumSess = D.closedSess || [];
+  // 1) Rekorlar: tüm oyunlar
+  _renderStatIc(tumOyunlar, tumSess);
+  var g3 = document.getElementById('st-summary3');
+  var kartAl = function(sec) { var el = g3 && g3.querySelector(sec); return el ? el.outerHTML : ''; };
+  var rek = {
+    ozet: document.getElementById('st-summary').innerHTML,
+    kartlar: kartAl('[onclick*="sessWin"]') + kartAl('[onclick*="sessLoss"]') + kartAl('[onclick*="showGeriDonusler"]'),
+    top5: {}, httb: (_httbGeridenListe || []).slice(), geri: (_ekIst && _ekIst.geri) || []
+  };
+  ['minPts', 'maxPts', 'piDiff', 'maxLoss', 'sessWin', 'sessLoss'].forEach(function(k) { rek.top5[k] = _top5Data && _top5Data[k]; });
+  // 2) Yıllık: seçili yılın oyunları ve oturumları
+  var yOyun = tumOyunlar.filter(function(g) { return _oyunYili(g) === yil; });
+  var ySess = tumSess.filter(function(cs) { return _sessYili(cs) === yil; });
+  _renderStatIc(yOyun, ySess);
+  // Rekorları yerine koy
+  document.getElementById('st-summary').innerHTML = rek.ozet + rek.kartlar;
+  g3 = document.getElementById('st-summary3');
+  if (g3) ['[onclick*="sessWin"]', '[onclick*="sessLoss"]', '[onclick*="showGeriDonusler"]'].forEach(function(sec) { var el = g3.querySelector(sec); if (el) el.remove(); });
+  Object.keys(rek.top5).forEach(function(k) { if (rek.top5[k]) _top5Data[k] = rek.top5[k]; });
+  _httbGeridenListe = rek.httb;
+  if (_ekIst) _ekIst.geri = rek.geri;
+  // Yıl başlığı ve seçici
+  var yillar = _statYillari();
+  var bar = document.getElementById('st-yil-bar');
+  if (bar) {
+    bar.innerHTML = '<div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<span>📅 ' + yil + ' İstatistikleri</span>' +
+      (yillar.length > 1 ? '<span style="display:flex;gap:4px;flex-wrap:wrap">' + yillar.map(function(y) {
+        var sec = y === yil;
+        return '<button class="btn ' + (sec ? 'bp' : 'bo') + ' bs" style="padding:3px 10px;font-size:.75rem" onclick="statYilSec(' + y + ')">' + y + '</button>';
+      }).join('') + '</span>' : '') + '</div>' +
+      (!yOyun.length ? '<div class="empty" style="margin-bottom:8px">' + yil + ' yılında henüz oyun yok</div>' : '');
+  }
+  var pb = document.getElementById('st-oyuncu-baslik');
+  if (pb) pb.textContent = 'Oyuncu Bazlı · ' + yil;
+  _tumOyunlarCiz(tumOyunlar, buYil);
+  renderArsivStat();
+}
+
+function _renderStatIc(games, sessListe) {
 
   // Tüm oyuncuları belirle (havuzdan silinmişler dahil) - en başta hesapla
   var allPlayerNames = {};
@@ -7781,7 +7845,7 @@ function renderStat() {
   // Tek oturumda en çok kazanılan/kaybedilen
   var maxSessWin = 0, maxSessWinPlayer = null, maxSessWinDate = '';
   var maxSessLoss = 0, maxSessLossPlayer = null, maxSessLossDate = '';
-  var allSess = (D.closedSess || []);
+  var allSess = sessListe || [];
   for (var i = 0; i < allSess.length; i++) {
     var s = allSess[i];
     for (var p in s.summary) {
@@ -7894,7 +7958,7 @@ function renderStat() {
   var disKazArr = disArr.filter(function(x) { return x.valNum > 0; }).sort(function(a, b) { return b.valNum - a.valNum; });
   var disKayArr = disArr.filter(function(x) { return x.valNum < 0; }).sort(function(a, b) { return a.valNum - b.valNum; });
   // Dışarıda kalma: oturum bazında (kapalı oturumlar + açık oturum)
-  _disaridaIst = _disaridaIstatistikHesapla();
+  _disaridaIst = _disaridaIstatistikHesapla(games);
   var dIlk = _disaridaIst[0]; // oranı en yüksek olan
   var card15 = '<div class="stcard" onclick="showDisaridaIstatistik()" style="cursor:pointer">' +
     '<div class="stv" style="font-size:1.3rem">' + (dIlk ? '%' + _ortYaz(dIlk.oran) : '-') + '</div>' +
@@ -8181,8 +8245,16 @@ function renderStat() {
 
   var ps = {};
   for (var pn in allPlayerNames) {
-    ps[pn] = {g:0,w:0,l:0,pi:0,pw:0,pl:0,m:D.ldg[pn]||0};
+    ps[pn] = {g:0,w:0,l:0,pi:0,pw:0,pl:0,m:0};
   }
+  // Para: bu yılın oyunlarında kazanılan/kaybedilen + bu yılın elle girilmiş oturumları
+  for (var i = 0; i < games.length; i++) {
+    for (var pm in (games[i].payMap || {})) { if (ps[pm]) ps[pm].m += games[i].payMap[pm] || 0; }
+  }
+  (sessListe || []).forEach(function(cs) {
+    if (!cs || !cs.manual) return;
+    for (var pm in (cs.summary || {})) { if (ps[pm]) ps[pm].m += cs.summary[pm] || 0; }
+  });
   for (var i = 0; i < games.length; i++) {
     var g = games[i];
     var gPartners = {};
@@ -8241,11 +8313,17 @@ function renderStat() {
         '<div class="psrow"><span>Maglubiyet</span><span class="psval">' + d.l + '</span></div>' +
         '<div class="psrow"><span>Pişti</span><span class="psval">' + d.pi + '</span></div>' +
         '<div class="psrow"><span>Para</span><span class="psval ' + (m>0?'pos':m<0?'neg':'') + '">' + (m>=0?'+':'') + 'TL' + Math.abs(m) + '</span></div>' +
-        partnerInfo + '<div class="pe-kutu">' + (_acik ? _paraEgrisiHtml(p, games) : '') + '</div></div></div>';
+        partnerInfo + '<div class="pe-kutu">' + (_acik ? _paraEgrisiHtml(p, D.allGames || []) : '') + '</div></div></div>';
     }
     spEl.innerHTML = html;
   }
 
+}
+
+// Tüm Oyunlar: bu yılın oturumları açık liste; geçmiş yıllar yıl başlığı altında toplanır
+var _acikYil = {};
+function _yilAcKapat(y) { _acikYil[y] = !_acikYil[y]; _tumOyunlarCiz(D.allGames || [], new Date().getFullYear()); }
+function _tumOyunlarCiz(games, buYil) {
   var sgEl = document.getElementById('st-games');
   if (!games.length) { sgEl.innerHTML = '<div class="empty">Henuz oyun yok</div>'; return; }
   // Oyunları oturumlara göre grupla (yeniden eskiye); başlığa dokununca oyunlar açılır
@@ -8269,20 +8347,36 @@ function renderStat() {
   var kalan = games.filter(function(g) { return g && !kullanildi[g.id]; });
   if (kalan.length) gruplar.push({ key: 'diger', baslik: 'Oturuma bağlı olmayan oyunlar', oyunlar: kalan });
   _oyunGruplari = {};
-  var html = '';
-  gruplar.forEach(function(gr) {
+  // Her grubun yılı (oturumun ilk oyunundan)
+  gruplar.forEach(function(gr) { gr.yil = gr.key === 'acik' ? buYil : (_oyunYili(gr.oyunlar[0]) || buYil); });
+  var grupHtml = function(gr) {
     _oyunGruplari[gr.key] = gr.oyunlar;
     var acik = !!_acikOturum[gr.key];
-    html += '<div style="margin-bottom:8px">' +
+    return '<div style="margin-bottom:8px">' +
       '<div onclick="_oturumAcKapat(\'' + gr.key + '\')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--wh);border:1px solid var(--bd);border-radius:9px;padding:11px 13px">' +
         '<span style="font-size:.9rem;font-weight:700;color:var(--tx)">' + gr.baslik + (gr.alt ? ' <span style="font-weight:500;color:var(--tx3);font-size:.78rem">· ' + gr.alt + '</span>' : '') + '</span>' +
         '<span style="font-size:.78rem;color:var(--tx3);white-space:nowrap">' + gr.oyunlar.length + ' oyun <span id="ot-ok-' + gr.key + '">' + (acik ? '▴' : '▾') + '</span></span>' +
       '</div>' +
       '<div id="ot-icerik-' + gr.key + '" style="display:' + (acik ? 'block' : 'none') + ';padding-top:8px">' + (acik ? _oturumOyunlariHtml(gr.oyunlar) : '') + '</div>' +
       '</div>';
+  };
+  var html = '';
+  gruplar.filter(function(gr) { return gr.yil >= buYil; }).forEach(function(gr) { html += grupHtml(gr); });
+  var eskiYillar = {};
+  gruplar.filter(function(gr) { return gr.yil < buYil; }).forEach(function(gr) { (eskiYillar[gr.yil] = eskiYillar[gr.yil] || []).push(gr); });
+  Object.keys(eskiYillar).map(Number).sort(function(a, b) { return b - a; }).forEach(function(y) {
+    var liste = eskiYillar[y], acikY = !!_acikYil[y];
+    var oyunSay = liste.reduce(function(t, gr) { return t + gr.oyunlar.length; }, 0);
+    var oturumSay = liste.filter(function(gr) { return gr.key.charAt(0) === 's'; }).length;
+    html += '<div style="margin-bottom:8px">' +
+      '<div onclick="_yilAcKapat(' + y + ')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--g1);color:#fff;border-radius:9px;padding:12px 13px">' +
+        '<span style="font-size:.95rem;font-weight:800">📁 ' + y + '</span>' +
+        '<span style="font-size:.78rem;opacity:.85;white-space:nowrap">' + (oturumSay ? oturumSay + ' oturum · ' : '') + oyunSay + ' oyun ' + (acikY ? '▴' : '▾') + '</span>' +
+      '</div>' +
+      (acikY ? '<div style="padding:8px 0 0 10px;border-left:3px solid var(--g1);margin:6px 0 0 6px">' + liste.map(grupHtml).join('') + '</div>' : '') +
+      '</div>';
   });
   sgEl.innerHTML = html;
-  renderArsivStat();
 }
 
 var _acikOyuncu = {}, _acikOturum = {}, _oyunGruplari = {};
@@ -10163,10 +10257,10 @@ function showGeriDonusler() {
 
 function _ortYaz(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
 
-function _disaridaIstatistikHesapla() {
+function _disaridaIstatistikHesapla(oyunlar) {
   // Oyun (el) bazında: oynadığı el sayısı, dışarıda kaldığı el sayısı ve oranı.
   // 8-10 kişide iki masanın aynı eli tek el sayılır.
-  var games = (D.allGames || []).filter(Boolean);
+  var games = (oyunlar || D.allGames || []).filter(Boolean);
   var anahtar = _elAnahtarlari(games), eller = {};
   games.forEach(function(g, i) {
     var e = eller[anahtar[i]] || (eller[anahtar[i]] = { kat: {}, otur: {} });
