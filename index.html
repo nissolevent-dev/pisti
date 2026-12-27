@@ -858,6 +858,17 @@ button,.btn,.chip{touch-action:manipulation}
   </div>
 </div>
 
+<div class="ov" id="ov-sohbet-detay">
+  <div class="ovbox" style="max-width:360px">
+    <div style="font-weight:800;color:var(--g1);font-size:1rem">Mesaj bilgisi</div>
+    <div id="sohbet-detay-icerik" style="margin-top:10px;max-height:60vh;overflow-y:auto"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn bo" style="flex:1;color:#dc2626;border-color:#fca5a5" onclick="var k=_sohbetDetayK;sohbetDetayKapat();sohbetMesajSil(k)">🗑 Sil</button>
+      <button class="btn bp" style="flex:1" onclick="sohbetDetayKapat()">Kapat</button>
+    </div>
+  </div>
+</div>
+
 <div class="ov" id="ov-sifre">
   <div class="ovbox" style="max-width:340px;margin:0 auto">
     <div class="ovttl" id="sifre-title">Şifre</div>
@@ -1588,6 +1599,7 @@ window.addEventListener('load', function() { try { _anketBaslat(); } catch (e) {
 // (bildirim, mesajı zaten okumuş olanlara gönderilmez). Sohbet bildirimi kapatanlar: pisti_sohbet/kapali/<isim>.
 // Bildirimi GitHub'daki görev gönderir: uygulama pisti_bildirim/sohbetOlay'a "yeni mesaj var" yazar.
 var SREF = db.ref('pisti_sohbet');
+var _sohbetDetayK = null;
 var _sohbetMesajlar = [], _sohbetOkundu = {}, _sohbetKapali = {}, _sohbetAcik = false, _sohbetWorker = '';
 var SOHBET_GUN = 30;
 function _sohbetBenAnahtar() { var b = _benKim(); return b ? _anketAnahtar(b) : ''; }
@@ -1603,7 +1615,11 @@ function _sohbetBaslat() {
     if (_sohbetAcik) { _sohbetCiz(true); _sohbetOkunduYaz(); }
     _sohbetRozet();
   });
-  SREF.child('okundu').on('value', function(snap) { _sohbetOkundu = snap.val() || {}; _sohbetRozet(); });
+  SREF.child('okundu').on('value', function(snap) {
+    _sohbetOkundu = snap.val() || {}; _sohbetRozet();
+    if (_sohbetAcik) _sohbetCiz(false);
+    if (_sohbetDetayK) _sohbetDetayCiz();
+  });
   SREF.child('kapali').on('value', function(snap) { _sohbetKapali = snap.val() || {}; _sohbetBildirimDugme(); });
   BREF.child('sohbetWorker').on('value', function(snap) { var v = snap.val(); _sohbetWorker = (typeof v === 'string' && /^https:\/\/[^\s]+\.workers\.dev$/.test(v)) ? v : ''; });
   var m = /[?&]sohbet=1/.exec(location.search);
@@ -1675,24 +1691,66 @@ function _sohbetGunYazi(t) {
   var aylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
   return (f < 7 ? gunler[d.getDay()] + ', ' : '') + d.getDate() + ' ' + aylar[d.getMonth()];
 }
+// Uygulamayı kullanan kişiler (bir cihazda adını seçmiş olanlar + sohbeti açmış olanlar)
+function _sohbetKisiler() {
+  var adlar = {}, sec = (typeof _secilmisIsimler === 'function') ? _secilmisIsimler() : {};
+  Object.keys(sec).forEach(function(a) { adlar[_anketAnahtar(a)] = a; });
+  Object.keys(_sohbetOkundu || {}).forEach(function(k) { if (!adlar[k]) adlar[k] = k; });
+  return adlar; // anahtar → ad
+}
+function _sohbetGorenler(m) {
+  var kisiler = _sohbetKisiler(), goren = [], gormeyen = [];
+  Object.keys(kisiler).forEach(function(k) {
+    var ad = kisiler[k]; if (ad === m.kim) return;
+    if ((Number(_sohbetOkundu[k]) || 0) >= m.t) goren.push(ad); else gormeyen.push(ad);
+  });
+  var sirala = function(a, b) { return a.localeCompare(b, 'tr'); };
+  return { goren: goren.sort(sirala), gormeyen: gormeyen.sort(sirala) };
+}
+function _sohbetGorulduYazi(m) {
+  var g = _sohbetGorenler(m), ilk = function(a) { return a.split(' ')[0]; };
+  if (!g.goren.length) return '✓ Henüz kimse görmedi';
+  if (!g.gormeyen.length) return '✓✓ Herkes gördü';
+  var adlar = g.goren.map(ilk);
+  return '✓✓ Gördü: ' + (adlar.length > 4 ? adlar.slice(0, 4).join(', ') + ' +' + (adlar.length - 4) : adlar.join(', '));
+}
+function sohbetDetayAc(k) { _sohbetDetayK = k; _sohbetDetayCiz(); document.getElementById('ov-sohbet-detay').classList.add('on'); }
+function sohbetDetayKapat() { _sohbetDetayK = null; closeOv('ov-sohbet-detay'); }
+function _sohbetDetayCiz() {
+  var m = _sohbetMesajlar.filter(function(x) { return x.k === _sohbetDetayK; })[0];
+  var el = document.getElementById('sohbet-detay-icerik'); if (!el) return;
+  if (!m) { sohbetDetayKapat(); return; }
+  var g = _sohbetGorenler(m);
+  var kutu = function(baslik, liste, renk) {
+    return '<div style="margin-top:12px"><div style="font-size:.72rem;font-weight:800;color:' + renk + ';text-transform:uppercase;letter-spacing:.05em">' + baslik + ' (' + liste.length + ')</div>' +
+      '<div style="font-size:.88rem;margin-top:4px;line-height:1.5">' + (liste.length ? liste.map(_sohbetEsc).join('<br>') : '<span style="color:var(--tx3)">—</span>') + '</div></div>';
+  };
+  el.innerHTML = '<div style="background:var(--g1);color:#fff;border-radius:12px;padding:8px 11px;font-size:.9rem;overflow-wrap:anywhere">' + _sohbetEsc(m.metin).replace(/\n/g, '<br>') +
+    '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetGunYazi(m.t) + ' ' + _sohbetSaat(m.t) + '</div></div>' +
+    kutu('✓✓ Görenler', g.goren, 'var(--g1)') + kutu('Henüz görmeyenler', g.gormeyen, 'var(--tx3)') +
+    '<div style="font-size:.68rem;color:var(--tx3);margin-top:12px">"Gördü": sohbet ekranını mesaj geldikten sonra açmış demek.</div>';
+}
+
 function _sohbetCiz(asagi) {
   var el = document.getElementById('sohbet-liste'); if (!el) return;
   var dipte = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
-  var ben = _benKim(), h = '', sonGun = '';
+  var ben = _benKim(), h = '', sonGun = '', sonBenimK = null;
+  _sohbetMesajlar.forEach(function(m) { if (m.kim === ben) sonBenimK = m.k; });
   if (!_sohbetMesajlar.length) h = '<div style="text-align:center;color:var(--tx3);font-size:.85rem;margin-top:40px">Henüz mesaj yok. İlk mesajı sen yaz 👋<br><span style="font-size:.75rem">Mesajlar 30 gün saklanır.</span></div>';
   _sohbetMesajlar.forEach(function(m, i) {
     var gy = _sohbetGunYazi(m.t);
     if (gy !== sonGun) { sonGun = gy; h += '<div style="text-align:center;font-size:.68rem;color:var(--tx3);margin:8px 0"><span style="background:#dde7e0;border-radius:8px;padding:2px 8px">' + gy + '</span></div>'; }
     var metin = _sohbetEsc(m.metin).replace(/\n/g, '<br>');
     if (m.kim === ben) {
-      h += '<div style="display:flex;justify-content:flex-end;margin:5px 0"><div onclick="sohbetMesajSil(\'' + m.k + '\')" style="max-width:78%;background:var(--g1);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer">' + metin + '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
+      h += '<div style="display:flex;justify-content:flex-end;margin:5px 0"><div onclick="sohbetDetayAc(\'' + m.k + '\')" style="max-width:78%;background:var(--g1);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer">' + metin + '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
+      if (m.k === sonBenimK) h += '<div onclick="sohbetDetayAc(\'' + m.k + '\')" style="text-align:right;font-size:.66rem;color:var(--g2);margin:-2px 4px 4px;cursor:pointer">' + _sohbetEsc(_sohbetGorulduYazi(m)) + '</div>';
     } else {
       var oncekiAyni = i > 0 && _sohbetMesajlar[i - 1].kim === m.kim && _sohbetGunYazi(_sohbetMesajlar[i - 1].t) === gy;
       h += '<div style="margin:5px 0">' + (oncekiAyni ? '' : '<div style="font-size:.7rem;font-weight:700;color:var(--g1);margin:0 0 2px 6px">' + _sohbetEsc(m.kim.split(' ')[0]) + '</div>') +
         '<div onclick="sohbetMesajSil(\'' + m.k + '\')" style="display:inline-block;max-width:78%;background:#fff;border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer">' + metin + '<div style="font-size:.62rem;color:var(--tx3);text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
     }
   });
-  if (_sohbetMesajlar.length) h = '<div style="text-align:center;font-size:.66rem;color:var(--tx3);margin:2px 0 6px">Mesajlar 30 gün saklanır · silmek için mesaja dokun</div>' + h;
+  if (_sohbetMesajlar.length) h = '<div style="text-align:center;font-size:.66rem;color:var(--tx3);margin:2px 0 6px">Mesajlar 30 gün saklanır · kendi mesajına dokun: kimler gördü / sil</div>' + h;
   el.innerHTML = h;
   if (asagi || dipte) el.scrollTop = el.scrollHeight;
 }
