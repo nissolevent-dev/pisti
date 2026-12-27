@@ -7382,9 +7382,11 @@ function renderHesap() {
     cel.innerHTML = '<div class="empty">Henuz oturum kapatilmadi</div>';
   } else {
     var html = '';
+    var _hBuYil = new Date().getFullYear(), _hEskiYil = {}, _hYilSira = [];
     var closed = D.closedSess.slice().reverse();
     for (var ci = 0; ci < closed.length; ci++) {
       var s = closed[ci];
+      var _hYil = _sessYili(s) || _hBuYil;
       var sid = 'cs' + s.id;
       var ps2 = s.players.slice().sort(function(a,b) { return (s.summary[b]||0)-(s.summary[a]||0); });
       var ldgRows = '';
@@ -7437,14 +7439,37 @@ function renderHesap() {
         : '';
       var delBtn = '<button onclick="delClosedSess('+s.id+')" style="background:none;border:none;color:#fca5a5;cursor:pointer;font-size:.75rem;padding:2px 4px;font-family:inherit">Sil</button>';
       var shareBtn = '<button onclick="shareClosedSess('+s.id+')" style="background:none;border:none;color:#e8c96a;cursor:pointer;font-size:.75rem;padding:2px 4px;font-family:inherit">📤</button>';
-      html += '<div class="csbox">'
+      var _kutu = '<div class="csbox">'
         + '<div class="cshd"><span class="csdt">'+s.date+'</span><div style="display:flex;align-items:center;gap:8px"><span class="csinf">'+s.games+' oyun</span>'+toggleBtn+shareBtn+delBtn+'</div></div>'
         + '<div class="ldg">'+ldgRows+'</div>'
         + gamesDiv
         + '</div>';
+      // Geçmiş yılların oturumları yıl başlığı altında toplanır
+      if (_hYil < _hBuYil) {
+        if (!_hEskiYil[_hYil]) { _hEskiYil[_hYil] = { html: '', oturum: 0, oyun: 0 }; _hYilSira.push(_hYil); }
+        _hEskiYil[_hYil].html += _kutu; _hEskiYil[_hYil].oturum++; _hEskiYil[_hYil].oyun += (s.games || 0);
+      } else html += _kutu;
     }
+    _hYilSira.sort(function(a, b) { return b - a; }).forEach(function(y) {
+      var e = _hEskiYil[y], acik = !!_hesapAcikYil[y];
+      html += '<div style="margin-bottom:10px">' +
+        '<div onclick="_hesapYilAcKapat(' + y + ')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--g1);color:#fff;border-radius:9px;padding:12px 13px">' +
+          '<span style="font-size:.95rem;font-weight:800">📁 ' + y + '</span>' +
+          '<span style="font-size:.78rem;opacity:.85;white-space:nowrap">' + e.oturum + ' oturum · ' + e.oyun + ' oyun <span id="hy-ok-' + y + '">' + (acik ? '▴' : '▾') + '</span></span>' +
+        '</div>' +
+        '<div id="hy-icerik-' + y + '" style="display:' + (acik ? 'block' : 'none') + ';padding:8px 0 0 10px;border-left:3px solid var(--g1);margin:6px 0 0 6px">' + e.html + '</div>' +
+        '</div>';
+    });
     cel.innerHTML = html;
   }
+}
+
+var _hesapAcikYil = {};
+function _hesapYilAcKapat(y) {
+  _hesapAcikYil[y] = !_hesapAcikYil[y];
+  var ic = document.getElementById('hy-icerik-' + y), ok = document.getElementById('hy-ok-' + y);
+  if (ic) ic.style.display = _hesapAcikYil[y] ? 'block' : 'none';
+  if (ok) ok.textContent = _hesapAcikYil[y] ? '▴' : '▾';
 }
 
 function renderLdg(elId, players, ldg) {
