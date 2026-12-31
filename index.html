@@ -6686,6 +6686,7 @@ function tumZamanArsivle() {
     D.ldg = {};
     D.initialLdg = {};
     D.winLoss = {};
+    D.initialLdgGirildi = false;
     saveD();
     document.getElementById('tz-yil-adi').value = '';
     renderHesap();
@@ -7007,6 +7008,7 @@ function _saveInitWLExec() {
       D.winLoss[pn4].l = (D.winLoss[pn4].l || 0) + lval;
     }
   }
+  D.initialLdgGirildi = true;
   saveD();
   renderHesap();
   toast('Win/Loss kaydedildi');
@@ -7040,6 +7042,7 @@ function _saveInitLdgExec() {
       }
     }
   }
+  D.initialLdgGirildi = true;
   saveD();
   renderHesap();
   toast('Başlangıç değerleri kaydedildi');
@@ -7358,7 +7361,8 @@ function renderHesap() {
 
   // Başlangıç tutarı formu
   var initEl = document.getElementById('h-init-form');
-  var hasInitLdg = D.initialLdg && Object.keys(D.initialLdg).length > 0;
+  // Hepsi boş/0 kaydedilse de form bir daha çıkmasın
+  var hasInitLdg = (D.initialLdg && Object.keys(D.initialLdg).length > 0) || !!D.initialLdgGirildi;
   var hasWinLoss = D.winLoss && Object.keys(D.winLoss).length > 0;
 
   if (!hasInitLdg) {
@@ -7401,7 +7405,9 @@ function renderHesap() {
     initEl.parentNode.insertBefore(wlDiv, initEl.nextSibling);
     wlFormEl = wlDiv;
   }
-  if (!hasWinLoss) {
+  // Ayrı W/L kartı yalnızca başlangıç formu yokken ve daha önce hiç girilmemişse çıkar
+  // (başlangıç formunun içinde zaten W/L alanları var)
+  if (!hasWinLoss && hasInitLdg && !D.initialLdgGirildi) {
     var wlHtml = '<div class="card" style="margin-bottom:0"><div class="ctitle">Gecmis Win/Loss Gir</div>';
     wlHtml += '<p style="font-size:.76rem;color:var(--tx3);margin-bottom:12px">Bir kereye mahsus: geçmiş oturum win/loss değerleri.</p>';
     for (var pi11 = 0; pi11 < D.pool.length; pi11++) {
