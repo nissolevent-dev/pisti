@@ -375,7 +375,7 @@ button,.btn,.chip{touch-action:manipulation}
   <div id="h-sess-ldg"></div>
   <div class="sec">Bu Oturum - Oyun Bazinda</div>
   <div id="h-sess-detail"></div>
-  <div class="sec">Tüm Zamanlar</div>
+  <div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Tüm Zamanlar</span><span id="tz-yil-dugmeler" style="display:flex;gap:4px;flex-wrap:wrap"></span></div>
   <div id="h-init-form" style="margin-bottom:10px"></div>
   <div id="h-all-ldg"></div>
 
@@ -7428,6 +7428,7 @@ function renderHesap() {
   }
 
   renderArsiv();
+  _tzArsivGoster();
   var cel = document.getElementById('h-closed');
   if (!D.closedSess || !D.closedSess.length) {
     cel.innerHTML = '<div class="empty">Henuz oturum kapatilmadi</div>';
@@ -7513,6 +7514,44 @@ function renderHesap() {
     });
     cel.innerHTML = html;
   }
+}
+
+// Tüm Zamanlar başlığındaki yıl düğmeleri: arşivlenmiş Tüm Zamanlar listesini aynı yerde gösterir
+var _tzGoster = null; // gösterilen arşiv kaydının sırası (null = güncel liste)
+function tzYilSec(i) { _tzGoster = (_tzGoster === i || i === null) ? null : i; renderHesap(); }
+function _tzArsivGoster() {
+  var dg = document.getElementById('tz-yil-dugmeler'); if (!dg) return;
+  var ie = document.getElementById('h-init-form'); if (ie) ie.style.display = '';
+  var liste = [];
+  (D.arsiv || []).forEach(function(a, i) { if (a && (a.ldg || a.initialLdg)) liste.push(i); });
+  if (_tzGoster !== null && liste.indexOf(_tzGoster) < 0) _tzGoster = null;
+  if (!liste.length) { dg.innerHTML = ''; return; }
+  var btn = function(etiket, i, secili) {
+    return '<button class="btn ' + (secili ? 'bp' : 'bo') + ' bs" style="padding:3px 10px;font-size:.75rem;text-transform:none;letter-spacing:0" onclick="tzYilSec(' + i + ')">' + etiket + '</button>';
+  };
+  dg.innerHTML = btn('Güncel', null, _tzGoster === null) +
+    liste.slice().reverse().map(function(i) { return btn(_sohbetEsc(D.arsiv[i].yil || '?'), i, _tzGoster === i); }).join('');
+  if (_tzGoster === null) return;
+  // Arşivlenmiş listeyi göster
+  var a = D.arsiv[_tzGoster], ldg = a.ldg || {}, ini = a.initialLdg || {}, wlA = a.winLoss || {};
+  var adlar = {}; Object.keys(ldg).concat(Object.keys(ini)).forEach(function(p) { if (p && p !== 'undefined') adlar[p] = true; });
+  var tutar = function(p) { return (ldg[p] || 0) + (ini[p] || 0); };
+  var sirali = Object.keys(adlar).sort(function(x, y) { return tutar(y) - tutar(x); });
+  var initEl = document.getElementById('h-init-form'); if (initEl) initEl.style.display = 'none';
+  var html = '<div style="font-size:.74rem;color:var(--tx3);margin:-2px 0 8px">📁 ' + _sohbetEsc(a.yil || '') + ' arşivi' + (a.tarih ? ' · ' + a.tarih + ' tarihinde arşivlendi' : '') + '</div>';
+  html += '<div class="ldg">';
+  sirali.forEach(function(p, i) {
+    var m = tutar(p), wl = wlA[p] || { w: 0, l: 0 };
+    html += '<div class="ldgr" style="display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:0">' +
+      '<span style="font-size:.72rem;color:var(--tx3);min-width:24px;text-align:center">' + (i + 1) + '</span>' +
+      '<span class="ldgnm">' + _sohbetEsc(p) + '</span>' +
+      '<span class="ldgv ' + (m > 0 ? 'pos' : m < 0 ? 'neg' : 'z') + '" style="min-width:80px;text-align:right">' + (m >= 0 ? '+' : '') + 'TL' + Math.abs(m) + '</span>' +
+      '<span style="font-size:.72rem;color:var(--win);font-weight:600;min-width:36px;text-align:right;padding-left:10px">' + (wl.w || 0) + 'W</span>' +
+      '<span style="font-size:.72rem;color:var(--lose);font-weight:600;min-width:32px;text-align:right;padding-left:4px">' + (wl.l || 0) + 'L</span>' +
+      '</div>';
+  });
+  html += '</div>';
+  document.getElementById('h-all-ldg').innerHTML = html;
 }
 
 var _hesapAcikYil = {};
