@@ -7654,7 +7654,14 @@ function renderStat() {
   yg.innerHTML = yOyun.length ? yKart : '';
   // Oyuncu kartları da yıllık
   var spEl = document.getElementById('st-players'); if (spEl) spEl.innerHTML = yOyuncu;
-  if (pb) pb.textContent = 'Oyuncu Bazlı · ' + yil;
+  if (pb) {
+    pb.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+    pb.innerHTML = '<span>Oyuncu Bazlı · ' + yil + '</span>' +
+      (yillar.length > 1 ? '<span style="display:flex;gap:4px;flex-wrap:wrap">' + yillar.map(function(y) {
+        var s3 = y === yil;
+        return '<button class="btn ' + (s3 ? 'bp' : 'bo') + ' bs" style="padding:3px 10px;font-size:.75rem" onclick="statYilSec(' + y + ')">' + y + '</button>';
+      }).join('') + '</span>' : '');
+  }
   _tumOyunlarCiz(tumOyunlar, buYil);
   renderArsivStat();
 }
