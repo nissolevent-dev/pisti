@@ -7639,7 +7639,10 @@ function renderStat() {
   var bar = document.getElementById('st-yil-bar');
   var yg = document.getElementById('st-yillik');
   if (!yg) { yg = document.createElement('div'); yg.className = 'stgrid'; yg.id = 'st-yillik'; }
-  if (pb && pb.parentNode) { pb.parentNode.insertBefore(bar, pb); pb.parentNode.insertBefore(yg, pb); }
+  // Aylık trendin üstüne (trend yoksa Oyuncu Bazlı başlığının üstüne)
+  var hedef = document.getElementById('st-trend');
+  if (!hedef || !hedef.parentNode || !hedef.innerHTML) hedef = pb;
+  if (hedef && hedef.parentNode) { hedef.parentNode.insertBefore(bar, hedef); hedef.parentNode.insertBefore(yg, hedef); }
   var yillar = _statYillari();
   bar.innerHTML = '<div class="sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
     '<span>📅 ' + yil + ' İstatistikleri</span>' +
