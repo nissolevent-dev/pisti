@@ -866,8 +866,13 @@ button,.btn,.chip{touch-action:manipulation}
       </div>
     </div>
     <div id="sohbet-liste" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;background:#eef3ef"></div>
+    <div id="sohbet-cevap-bar" style="display:none;background:var(--wh);border-top:1px solid var(--bd);padding:8px 10px 0;gap:8px;align-items:center"></div>
     <div id="sohbet-alt" style="background:var(--wh);border-top:1px solid var(--bd);padding:10px;padding-bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end"></div>
   </div>
+</div>
+
+<div class="ov" id="ov-sohbet-menu" style="align-items:flex-end" onclick="if(event.target===this)sohbetMenuKapat()">
+  <div id="sohbet-menu-icerik" style="background:#fff;width:100%;max-width:600px;border-radius:16px 16px 0 0;padding:14px 14px max(22px, env(safe-area-inset-bottom))"></div>
 </div>
 
 <div class="ov" id="ov-sohbet-detay">
@@ -1619,7 +1624,7 @@ function _sohbetEsc(t) { return String(t || '').replace(/&/g, '&amp;').replace(/
 function _sohbetBaslat() {
   SREF.child('mesajlar').limitToLast(400).on('value', function(snap) {
     var v = snap.val() || {}, sinir = Date.now() - SOHBET_GUN * 864e5, eski = [];
-    _sohbetMesajlar = Object.keys(v).map(function(k) { var m = v[k] || {}; return { k: k, kim: m.kim || '', metin: m.metin || '', t: m.t || 0 }; })
+    _sohbetMesajlar = Object.keys(v).map(function(k) { var m = v[k] || {}; return { k: k, kim: m.kim || '', metin: m.metin || '', t: m.t || 0, cevap: (m.cevap && m.cevap.k) ? m.cevap : null }; })
       .filter(function(m) { if (m.t < sinir) { eski.push(m.k); return false; } return !!m.metin; })
       .sort(function(a, b) { return a.t - b.t; });
     // 30 günden eski mesajları temizle
@@ -1779,6 +1784,57 @@ function _sohbetDetayCiz() {
     '<div style="font-size:.68rem;color:var(--tx3);margin-top:12px">"Gördü": sohbet ekranını mesaj geldikten sonra açmış demek.</div>';
 }
 
+// ── Mesaja cevap ──
+var _sohbetCevap = null; // {k, kim, metin, t}
+function _sohbetKisalt(t, n) { t = String(t || '').replace(/\s+/g, ' '); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function _sohbetAlintiHtml(m, benim) {
+  var c = m.cevap; if (!c) return '';
+  var asil = _sohbetMesajlar.filter(function(x) { return x.k === c.k; })[0];
+  var enEski = _sohbetMesajlar.length ? _sohbetMesajlar[0].t : 0;
+  var silindi = !asil && (c.t || 0) >= enEski;
+  var yazi = silindi ? '<i>Silinmiş mesaj</i>' : _sohbetEsc(_sohbetKisalt(asil ? asil.metin : c.metin, 120));
+  var ad = _sohbetEsc(String(c.kim || '').split(' ')[0]);
+  var stil = benim ? 'background:rgba(255,255,255,.14);border-left:3px solid #c9e4d0' : 'background:#eef3ef;border-left:3px solid var(--g1)';
+  return '<div onclick="event.stopPropagation();sohbetMesajaGit(\'' + c.k + '\')" style="' + stil + ';border-radius:6px;padding:4px 8px;margin:-2px -3px 5px;font-size:.78rem;cursor:pointer">' +
+    '<div style="font-weight:800;color:' + (benim ? '#c9e4d0' : 'var(--g1)') + '">' + ad + '</div>' +
+    '<div style="' + (benim ? 'opacity:.85' : 'color:var(--tx2)') + '">' + yazi + '</div></div>';
+}
+function sohbetMesajaGit(k) {
+  var el = document.getElementById('sm-' + k);
+  if (!el) { toast('Bu mesaj artık yok'); return; }
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.style.boxShadow = '0 0 0 3px #f5c542';
+  setTimeout(function() { el.style.boxShadow = ''; }, 1500);
+}
+function sohbetMenuAc(k) {
+  var m = _sohbetMesajlar.filter(function(x) { return x.k === k; })[0]; if (!m) return;
+  var benim = m.kim === _benKim();
+  var h = '<div style="background:#eef3ef;border-radius:10px;padding:8px 11px;font-size:.85rem;margin-bottom:10px;overflow-wrap:anywhere"><b style="color:var(--g1)">' + _sohbetEsc(m.kim.split(' ')[0]) + '</b><br>' + _sohbetEsc(_sohbetKisalt(m.metin, 160)) + '</div>';
+  if (_benKim()) h += '<button class="btn bp bfw" style="margin-bottom:8px;font-size:1rem" onclick="sohbetMenuKapat();sohbetCevapla(\'' + k + '\')">↩️ Cevap ver</button>';
+  if (benim) h += '<button class="btn bo bfw" style="margin-bottom:8px" onclick="sohbetMenuKapat();sohbetDetayAc(\'' + k + '\')">✓✓ Kimler gördü</button>';
+  h += '<button class="btn bo bfw" style="margin-bottom:8px;color:#dc2626;border-color:#fca5a5" onclick="sohbetMenuKapat();sohbetMesajSil(\'' + k + '\')">🗑 Sil' + (benim ? '' : ' (şifre gerekir)') + '</button>';
+  h += '<button class="btn bo bfw" onclick="sohbetMenuKapat()">Vazgeç</button>';
+  document.getElementById('sohbet-menu-icerik').innerHTML = h;
+  document.getElementById('ov-sohbet-menu').classList.add('on');
+}
+function sohbetMenuKapat() { closeOv('ov-sohbet-menu'); }
+function sohbetCevapla(k) {
+  var m = _sohbetMesajlar.filter(function(x) { return x.k === k; })[0]; if (!m) return;
+  _sohbetCevap = { k: m.k, kim: m.kim, metin: _sohbetKisalt(m.metin, 120), t: m.t };
+  _sohbetCevapBarCiz();
+  var ta = document.getElementById('sohbet-metin'); if (ta) ta.focus();
+}
+function sohbetCevapIptal() { _sohbetCevap = null; _sohbetCevapBarCiz(); }
+function _sohbetCevapBarCiz() {
+  var b = document.getElementById('sohbet-cevap-bar'); if (!b) return;
+  if (!_sohbetCevap) { b.style.display = 'none'; b.innerHTML = ''; return; }
+  b.style.display = 'flex';
+  b.innerHTML = '<div style="flex:1;border-left:4px solid var(--g1);background:#eef3ef;border-radius:8px;padding:6px 10px;font-size:.8rem;min-width:0">' +
+    '<div style="font-weight:800;color:var(--g1)">↩️ Cevap: ' + _sohbetEsc(_sohbetCevap.kim.split(' ')[0]) + '</div>' +
+    '<div style="color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + _sohbetEsc(_sohbetCevap.metin) + '</div></div>' +
+    '<button onclick="sohbetCevapIptal()" aria-label="Cevabı iptal et" style="border:none;background:none;font-size:1.3rem;color:var(--tx3);padding:4px 6px;cursor:pointer">✕</button>';
+}
+
 function _sohbetCiz(asagi) {
   var el = document.getElementById('sohbet-liste'); if (!el) return;
   var dipte = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -1788,17 +1844,17 @@ function _sohbetCiz(asagi) {
   _sohbetMesajlar.forEach(function(m, i) {
     var gy = _sohbetGunYazi(m.t);
     if (gy !== sonGun) { sonGun = gy; h += '<div style="text-align:center;font-size:.68rem;color:var(--tx3);margin:8px 0"><span style="background:#dde7e0;border-radius:8px;padding:2px 8px">' + gy + '</span></div>'; }
-    var metin = _sohbetEsc(m.metin).replace(/\n/g, '<br>');
+    var metin = _sohbetAlintiHtml(m, m.kim === ben) + _sohbetEsc(m.metin).replace(/\n/g, '<br>');
     if (m.kim === ben) {
-      h += '<div style="display:flex;justify-content:flex-end;margin:5px 0"><div onclick="sohbetDetayAc(\'' + m.k + '\')" style="max-width:78%;background:var(--g1);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer">' + metin + '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
+      h += '<div style="display:flex;justify-content:flex-end;margin:5px 0"><div id="sm-' + m.k + '" onclick="sohbetMenuAc(\'' + m.k + '\')" style="max-width:78%;background:var(--g1);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer;transition:box-shadow .3s">' + metin + '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
       if (m.k === sonBenimK) h += '<div onclick="sohbetDetayAc(\'' + m.k + '\')" style="text-align:right;font-size:.66rem;color:var(--g2);margin:-2px 4px 4px;cursor:pointer">' + _sohbetEsc(_sohbetGorulduYazi(m)) + '</div>';
     } else {
       var oncekiAyni = i > 0 && _sohbetMesajlar[i - 1].kim === m.kim && _sohbetGunYazi(_sohbetMesajlar[i - 1].t) === gy;
       h += '<div style="margin:5px 0">' + (oncekiAyni ? '' : '<div style="font-size:.7rem;font-weight:700;color:var(--g1);margin:0 0 2px 6px">' + _sohbetEsc(m.kim.split(' ')[0]) + '</div>') +
-        '<div onclick="sohbetMesajSil(\'' + m.k + '\')" style="display:inline-block;max-width:78%;background:#fff;border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer">' + metin + '<div style="font-size:.62rem;color:var(--tx3);text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
+        '<div id="sm-' + m.k + '" onclick="sohbetMenuAc(\'' + m.k + '\')" style="display:inline-block;max-width:78%;background:#fff;border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer;transition:box-shadow .3s">' + metin + '<div style="font-size:.62rem;color:var(--tx3);text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
     }
   });
-  if (_sohbetMesajlar.length) h = '<div style="text-align:center;font-size:.66rem;color:var(--tx3);margin:2px 0 6px">Mesajlar 30 gün saklanır · kendi mesajına dokun: kimler gördü / sil</div>' + h;
+  if (_sohbetMesajlar.length) h = '<div style="text-align:center;font-size:.66rem;color:var(--tx3);margin:2px 0 6px">Mesajlar 30 gün saklanır · mesaja dokun: cevap ver / sil</div>' + h;
   el.innerHTML = h;
   if (asagi || dipte) el.scrollTop = el.scrollHeight;
 }
@@ -1820,11 +1876,14 @@ function sohbetGonder() {
   if (!metin) return;
   var t = Date.now();
   ta.value = ''; ta.style.height = 'auto';
-  SREF.child('mesajlar').push({ kim: ben, metin: metin, t: t }).then(function() {
+  var kayit = { kim: ben, metin: metin, t: t };
+  if (_sohbetCevap) kayit.cevap = _sohbetCevap;
+  _sohbetCevap = null; _sohbetCevapBarCiz();
+  SREF.child('mesajlar').push(kayit).then(function() {
     BREF.child('sohbetOlay').set({ t: t, kim: ben }).catch(function() {});
     // Anlık bildirim (Cloudflare Worker); çalışmazsa GitHub'daki 5 dakikalık kontrol yedek olarak gönderir
     if (_sohbetWorker) { try { fetch(_sohbetWorker, { method: 'POST', body: String(t), keepalive: true }).catch(function() {}); } catch (e) {} }
-  }).catch(function(e) { toast('Mesaj gönderilemedi, internet bağlantını kontrol et'); ta.value = metin; });
+  }).catch(function(e) { toast('Mesaj gönderilemedi, internet bağlantını kontrol et'); ta.value = metin; _sohbetCevap = kayit.cevap || null; _sohbetCevapBarCiz(); });
   var a = _sohbetBenAnahtar(); if (a) { _sohbetOkundu[a] = t; SREF.child('okundu/' + a).set(t).catch(function() {}); }
 }
 function sohbetMesajSil(k) {
