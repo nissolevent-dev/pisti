@@ -866,6 +866,7 @@ button,.btn,.chip{touch-action:manipulation}
       </div>
     </div>
     <div id="sohbet-liste" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px;background:#eef3ef"></div>
+    <div id="sohbet-yaziyor" style="display:none;background:#eef3ef;padding:2px 14px 4px;font-size:.74rem;color:var(--g2);font-style:italic"></div>
     <div id="sohbet-cevap-bar" style="display:none;background:var(--wh);border-top:1px solid var(--bd);padding:8px 10px 0;gap:8px;align-items:center"></div>
     <div id="sohbet-alt" style="background:var(--wh);border-top:1px solid var(--bd);padding:10px;padding-bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end"></div>
   </div>
@@ -1638,6 +1639,8 @@ function _sohbetBaslat() {
     if (_sohbetDetayK) _sohbetDetayCiz();
   });
   SREF.child('kapali').on('value', function(snap) { _sohbetKapali = snap.val() || {}; _sohbetBildirimDugme(); });
+  SREF.child('yaziyor').on('value', function(snap) { _sohbetYaziyor = snap.val() || {}; _sohbetYaziyorCiz(); });
+  setInterval(function() { if (_sohbetAcik) _sohbetYaziyorCiz(); }, 2000);
   BREF.child('sohbetWorker').on('value', function(snap) { var v = snap.val(); _sohbetWorker = (typeof v === 'string' && /^https:\/\/[^\s]+\.workers\.dev$/.test(v)) ? v : ''; });
   var m = /[?&]sohbet=1/.exec(location.search);
   if (m) { setTimeout(sohbetAc, 300); try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
@@ -1732,6 +1735,7 @@ function sohbetAc() {
 }
 function sohbetKapat() {
   _sohbetAcik = false;
+  _sohbetYaziyorBitir();
   closeOv('ov-sohbet');
   _sohbetRozet();
 }
@@ -1782,6 +1786,41 @@ function _sohbetDetayCiz() {
     '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetGunYazi(m.t) + ' ' + _sohbetSaat(m.t) + '</div></div>' +
     kutu('✓✓ Görenler', g.goren, 'var(--g1)') + kutu('Henüz görmeyenler', g.gormeyen, 'var(--tx3)') +
     '<div style="font-size:.68rem;color:var(--tx3);margin-top:12px">"Gördü": sohbet ekranını mesaj geldikten sonra açmış demek.</div>';
+}
+
+// ── "… yazıyor" göstergesi ──
+// pisti_sohbet/yaziyor/<isim> = son tuşa basma zamanı. 7 saniyeden eskiler gösterilmez.
+var _sohbetYaziyor = {}, _sohbetSonYazSinyal = 0, _sohbetOnDisc = false, _sunucuFark = 0;
+// Telefon saatleri farklı olabilir: zaman sunucu saatine göre karşılaştırılır
+try { db.ref('.info/serverTimeOffset').on('value', function(s) { _sunucuFark = Number(s.val()) || 0; }); } catch (e) {}
+function sohbetYaziyorBildir(ta) {
+  var a = _sohbetBenAnahtar(); if (!a) return;
+  var ref = SREF.child('yaziyor/' + a);
+  if (!ta.value.trim()) { _sohbetYaziyorBitir(); return; }
+  var simdi = Date.now();
+  if (simdi - _sohbetSonYazSinyal < 2500) return;
+  _sohbetSonYazSinyal = simdi;
+  ref.set(firebase.database.ServerValue.TIMESTAMP).catch(function() {});
+  if (!_sohbetOnDisc) { try { ref.onDisconnect().remove(); _sohbetOnDisc = true; } catch (e) {} }
+}
+function _sohbetYaziyorBitir() {
+  var a = _sohbetBenAnahtar(); if (!a || !_sohbetSonYazSinyal) return;
+  _sohbetSonYazSinyal = 0;
+  SREF.child('yaziyor/' + a).remove().catch(function() {});
+}
+function _sohbetYaziyorCiz() {
+  var el = document.getElementById('sohbet-yaziyor'); if (!el) return;
+  var ben = _sohbetBenAnahtar(), simdi = Date.now() + _sunucuFark, kisiler = _sohbetKisiler(), adlar = [];
+  Object.keys(_sohbetYaziyor || {}).forEach(function(k) {
+    if (k === ben) return;
+    var t = Number(_sohbetYaziyor[k]) || 0;
+    if (simdi - t < 7000 && t - simdi < 60000) adlar.push(String(kisiler[k] || k).split(' ')[0]);
+  });
+  if (!adlar.length) { el.style.display = 'none'; el.textContent = ''; return; }
+  adlar.sort(function(x, y) { return x.localeCompare(y, 'tr'); });
+  var yazi = adlar.length === 1 ? adlar[0] : adlar.slice(0, -1).join(', ') + ' ve ' + adlar[adlar.length - 1];
+  el.textContent = '✍️ ' + yazi + ' yazıyor…';
+  el.style.display = 'block';
 }
 
 // ── Mesaja cevap ──
@@ -1866,7 +1905,7 @@ function _sohbetAltCiz() {
     return;
   }
   if (document.getElementById('sohbet-metin')) return;
-  el.innerHTML = '<textarea id="sohbet-metin" rows="1" maxlength="500" placeholder="Mesaj yaz… (' + _sohbetEsc(ben.split(' ')[0]) + ' olarak)" style="flex:1;border:2px solid var(--bd2);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;resize:none;max-height:120px;line-height:1.35;background:var(--wh)" oninput="this.style.height=\'auto\';this.style.height=Math.min(120,this.scrollHeight)+\'px\'"></textarea>' +
+  el.innerHTML = '<textarea id="sohbet-metin" rows="1" maxlength="500" placeholder="Mesaj yaz… (' + _sohbetEsc(ben.split(' ')[0]) + ' olarak)" style="flex:1;border:2px solid var(--bd2);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;resize:none;max-height:120px;line-height:1.35;background:var(--wh)" oninput="this.style.height=\'auto\';this.style.height=Math.min(120,this.scrollHeight)+\'px\';sohbetYaziyorBildir(this)" onblur="_sohbetYaziyorBitir()"></textarea>' +
     '<button class="btn bp" onclick="sohbetGonder()" aria-label="Gönder" style="border-radius:50%;width:44px;height:44px;padding:0;font-size:1.1rem;flex-shrink:0">➤</button>';
 }
 function sohbetGonder() {
@@ -1876,6 +1915,7 @@ function sohbetGonder() {
   if (!metin) return;
   var t = Date.now();
   ta.value = ''; ta.style.height = 'auto';
+  _sohbetYaziyorBitir();
   var kayit = { kim: ben, metin: metin, t: t };
   if (_sohbetCevap) kayit.cevap = _sohbetCevap;
   _sohbetCevap = null; _sohbetCevapBarCiz();
