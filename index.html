@@ -872,6 +872,24 @@ button,.btn,.chip{touch-action:manipulation}
   </div>
 </div>
 
+<input type="file" id="sohbet-kamera" accept="image/*" capture="environment" style="display:none" onchange="sohbetFotoSecildi(this)">
+<input type="file" id="sohbet-galeri" accept="image/*" style="display:none" onchange="sohbetFotoSecildi(this)">
+<input type="file" id="sohbet-dosya" style="display:none" onchange="sohbetDosyaSecildi(this)">
+<div id="ov-foto" style="display:none;position:fixed;inset:0;background:#000;z-index:400;flex-direction:column">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:14px;padding-top:max(14px, env(safe-area-inset-top));color:#fff;gap:8px">
+    <div><div id="foto-kim" style="font-weight:700"></div><div id="foto-zaman" style="font-size:.72rem;opacity:.7"></div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn bo bs" style="background:transparent;color:#fff;border-color:#666" onclick="sohbetFotoKaydet()">⬇️ Kaydet</button>
+      <button class="btn bo bs" style="background:transparent;color:#fff;border-color:#666" onclick="sohbetFotoKapat()">✕ Kapat</button>
+    </div>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative" onclick="if(event.target===this)sohbetFotoKapat()">
+    <img id="foto-resim" alt="" style="max-width:100%;max-height:100%;object-fit:contain">
+    <div id="foto-durum" style="position:absolute;bottom:10px;left:0;right:0;text-align:center;color:#ccc;font-size:.8rem"></div>
+  </div>
+  <div id="foto-aciklama" style="color:#fff;padding:14px 16px;padding-bottom:max(20px, env(safe-area-inset-bottom));font-size:.95rem;overflow-wrap:anywhere"></div>
+</div>
+
 <div class="ov" id="ov-sohbet-menu" style="align-items:flex-end" onclick="if(event.target===this)sohbetMenuKapat()">
   <div id="sohbet-menu-icerik" style="background:#fff;width:100%;max-width:600px;border-radius:16px 16px 0 0;padding:14px 14px max(22px, env(safe-area-inset-bottom))"></div>
 </div>
@@ -1625,11 +1643,11 @@ function _sohbetEsc(t) { return String(t || '').replace(/&/g, '&amp;').replace(/
 function _sohbetBaslat() {
   SREF.child('mesajlar').limitToLast(400).on('value', function(snap) {
     var v = snap.val() || {}, sinir = Date.now() - SOHBET_GUN * 864e5, eski = [];
-    _sohbetMesajlar = Object.keys(v).map(function(k) { var m = v[k] || {}; return { k: k, kim: m.kim || '', metin: m.metin || '', t: m.t || 0, cevap: (m.cevap && m.cevap.k) ? m.cevap : null }; })
-      .filter(function(m) { if (m.t < sinir) { eski.push(m.k); return false; } return !!m.metin; })
+    _sohbetMesajlar = Object.keys(v).map(function(k) { var m = v[k] || {}; return { k: k, kim: m.kim || '', metin: m.metin || '', t: m.t || 0, cevap: (m.cevap && m.cevap.k) ? m.cevap : null, ek: (m.ek && m.ek.id) ? m.ek : null }; })
+      .filter(function(m) { if (m.t < sinir) { eski.push(m); return false; } return !!m.metin; })
       .sort(function(a, b) { return a.t - b.t; });
-    // 30 günden eski mesajları temizle
-    eski.forEach(function(k) { SREF.child('mesajlar/' + k).remove().catch(function() {}); });
+    // 30 günden eski mesajları (ve fotoğraf/dosyalarını) temizle
+    eski.forEach(function(m) { SREF.child('mesajlar/' + m.k).remove().catch(function() {}); _sohbetEkSil(m.ek); });
     if (_sohbetAcik) { _sohbetCiz(true); _sohbetOkunduYaz(); }
     _sohbetRozet();
   });
@@ -1883,7 +1901,7 @@ function _sohbetCiz(asagi) {
   _sohbetMesajlar.forEach(function(m, i) {
     var gy = _sohbetGunYazi(m.t);
     if (gy !== sonGun) { sonGun = gy; h += '<div style="text-align:center;font-size:.68rem;color:var(--tx3);margin:8px 0"><span style="background:#dde7e0;border-radius:8px;padding:2px 8px">' + gy + '</span></div>'; }
-    var metin = _sohbetAlintiHtml(m, m.kim === ben) + _sohbetEsc(m.metin).replace(/\n/g, '<br>');
+    var metin = _sohbetAlintiHtml(m, m.kim === ben) + _sohbetEkHtml(m, m.kim === ben) + _sohbetEsc(m.ek ? (m.ek.aciklama || '') : m.metin).replace(/\n/g, '<br>');
     if (m.kim === ben) {
       h += '<div style="display:flex;justify-content:flex-end;margin:5px 0"><div id="sm-' + m.k + '" onclick="sohbetMenuAc(\'' + m.k + '\')" style="max-width:78%;background:var(--g1);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:.92rem;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer;transition:box-shadow .3s">' + metin + '<div style="font-size:.62rem;opacity:.7;text-align:right;margin-top:2px">' + _sohbetSaat(m.t) + '</div></div></div>';
       if (m.k === sonBenimK) h += '<div onclick="sohbetDetayAc(\'' + m.k + '\')" style="text-align:right;font-size:.66rem;color:var(--g2);margin:-2px 4px 4px;cursor:pointer">' + _sohbetEsc(_sohbetGorulduYazi(m)) + '</div>';
@@ -1896,6 +1914,7 @@ function _sohbetCiz(asagi) {
   if (_sohbetMesajlar.length) h = '<div style="text-align:center;font-size:.66rem;color:var(--tx3);margin:2px 0 6px">Mesajlar 30 gün saklanır · mesaja dokun: cevap ver / sil</div>' + h;
   el.innerHTML = h;
   if (asagi || dipte) el.scrollTop = el.scrollHeight;
+  _sohbetFotolariYukle();
 }
 function _sohbetAltCiz() {
   var el = document.getElementById('sohbet-alt'); if (!el) return;
@@ -1905,7 +1924,8 @@ function _sohbetAltCiz() {
     return;
   }
   if (document.getElementById('sohbet-metin')) return;
-  el.innerHTML = '<textarea id="sohbet-metin" rows="1" maxlength="500" placeholder="Mesaj yaz… (' + _sohbetEsc(ben.split(' ')[0]) + ' olarak)" style="flex:1;border:2px solid var(--bd2);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;resize:none;max-height:120px;line-height:1.35;background:var(--wh)" oninput="this.style.height=\'auto\';this.style.height=Math.min(120,this.scrollHeight)+\'px\';sohbetYaziyorBildir(this)" onblur="_sohbetYaziyorBitir()"></textarea>' +
+  el.innerHTML = '<button class="btn bo" onclick="sohbetEkMenuAc()" aria-label="Fotoğraf veya dosya gönder" style="border-radius:50%;width:44px;height:44px;padding:0;font-size:1.15rem;flex-shrink:0">📎</button>' +
+    '<textarea id="sohbet-metin" rows="1" maxlength="500" placeholder="Mesaj yaz… (' + _sohbetEsc(ben.split(' ')[0]) + ' olarak)" style="flex:1;border:2px solid var(--bd2);border-radius:20px;padding:9px 14px;font-size:16px;font-family:inherit;resize:none;max-height:120px;line-height:1.35;background:var(--wh)" oninput="this.style.height=\'auto\';this.style.height=Math.min(120,this.scrollHeight)+\'px\';sohbetYaziyorBildir(this)" onblur="_sohbetYaziyorBitir()"></textarea>' +
     '<button class="btn bp" onclick="sohbetGonder()" aria-label="Gönder" style="border-radius:50%;width:44px;height:44px;padding:0;font-size:1.1rem;flex-shrink:0">➤</button>';
 }
 function sohbetGonder() {
@@ -1917,18 +1937,207 @@ function sohbetGonder() {
   ta.value = ''; ta.style.height = 'auto';
   _sohbetYaziyorBitir();
   var kayit = { kim: ben, metin: metin, t: t };
+  _sohbetMesajYolla(kayit, function() { ta.value = metin; });
+}
+// Mesajı kaydeder, bildirimi tetikler (metin ve fotoğraf/dosya mesajları için ortak)
+function _sohbetMesajYolla(kayit, hataOlursa) {
+  var ben = kayit.kim, t = kayit.t;
   if (_sohbetCevap) kayit.cevap = _sohbetCevap;
   _sohbetCevap = null; _sohbetCevapBarCiz();
-  SREF.child('mesajlar').push(kayit).then(function() {
+  var pr = SREF.child('mesajlar').push(kayit).then(function() {
     BREF.child('sohbetOlay').set({ t: t, kim: ben }).catch(function() {});
     // Anlık bildirim (Cloudflare Worker); çalışmazsa GitHub'daki 5 dakikalık kontrol yedek olarak gönderir
     if (_sohbetWorker) { try { fetch(_sohbetWorker, { method: 'POST', body: String(t), keepalive: true }).catch(function() {}); } catch (e) {} }
-  }).catch(function(e) { toast('Mesaj gönderilemedi, internet bağlantını kontrol et'); ta.value = metin; _sohbetCevap = kayit.cevap || null; _sohbetCevapBarCiz(); });
+  });
+  pr.catch(function(e) { toast('Mesaj gönderilemedi, internet bağlantını kontrol et'); _sohbetCevap = kayit.cevap || null; _sohbetCevapBarCiz(); if (hataOlursa) hataOlursa(); });
   var a = _sohbetBenAnahtar(); if (a) { _sohbetOkundu[a] = t; SREF.child('okundu/' + a).set(t).catch(function() {}); }
+  return pr;
+}
+
+// ══ FOTOĞRAF / DOSYA ══
+// Büyük hâli pisti_sohbet/dosyalar/<id>, sohbette görünen küçük hâli pisti_sohbet/kucuk/<id>.
+// İkisi de ekrana gelince / dokununca yüklenir; mesajla birlikte silinir (30 gün).
+var SOHBET_EK_GUNLUK = 20, SOHBET_DOSYA_MAX = 2 * 1024 * 1024;
+var _sohbetKucuk = {}, _sohbetKucukYukleniyor = {}, _sohbetGozcu = null;
+function _sohbetEkSil(ek) {
+  if (!ek || !ek.id) return;
+  SREF.child('dosyalar/' + ek.id).remove().catch(function() {});
+  SREF.child('kucuk/' + ek.id).remove().catch(function() {});
+}
+function _sohbetEkId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function _sohbetBoyutYazi(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+function _sohbetGunlukEkSayisi() {
+  var ben = _benKim(), sinir = Date.now() - 864e5;
+  return _sohbetMesajlar.filter(function(m) { return m.kim === ben && m.ek && m.t > sinir; }).length;
+}
+function sohbetEkMenuAc() {
+  if (!_benKim()) return;
+  var kalan = SOHBET_EK_GUNLUK - _sohbetGunlukEkSayisi();
+  var h = '<div style="font-weight:800;color:var(--g1);margin-bottom:10px">Gönder</div>';
+  if (kalan <= 0) {
+    h += '<div class="empty" style="margin-bottom:10px">Bugün için fotoğraf/dosya sınırına (' + SOHBET_EK_GUNLUK + ') ulaştın. Yarın tekrar gönderebilirsin.</div>';
+  } else {
+    h += '<button class="btn bo bfw" style="margin-bottom:8px;font-size:1rem" onclick="sohbetMenuKapat();document.getElementById(\'sohbet-kamera\').click()">📷 Fotoğraf çek</button>' +
+      '<button class="btn bo bfw" style="margin-bottom:8px;font-size:1rem" onclick="sohbetMenuKapat();document.getElementById(\'sohbet-galeri\').click()">🖼 Galeriden fotoğraf seç</button>' +
+      '<button class="btn bo bfw" style="margin-bottom:8px;font-size:1rem" onclick="sohbetMenuKapat();document.getElementById(\'sohbet-dosya\').click()">📄 Dosya gönder <span style="font-weight:400;font-size:.8rem;color:var(--tx3)">(en fazla 2 MB)</span></button>' +
+      '<div style="font-size:.72rem;color:var(--tx3);text-align:center;margin:4px 0 10px">Fotoğraflar küçültülerek gönderilir · günde en fazla ' + SOHBET_EK_GUNLUK + ' · 30 gün saklanır' +
+      (_sohbetCevap ? '<br>↩️ ' + _sohbetEsc(_sohbetCevap.kim.split(' ')[0]) + ' adlı kişiye cevap olarak gönderilecek' : '') + '</div>';
+  }
+  h += '<button class="btn bo bfw" onclick="sohbetMenuKapat()">Vazgeç</button>';
+  document.getElementById('sohbet-menu-icerik').innerHTML = h;
+  document.getElementById('ov-sohbet-menu').classList.add('on');
+}
+// Resmi küçültüp JPEG dataURL yapar
+function _sohbetResimKucult(dosya, enUzun, kalite) {
+  return new Promise(function(coz, reddet) {
+    var url = URL.createObjectURL(dosya), img = new Image();
+    img.onload = function() {
+      var w = img.naturalWidth, h = img.naturalHeight, o = Math.min(1, enUzun / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * o)), ch = Math.max(1, Math.round(h * o));
+      var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch); x.drawImage(img, 0, 0, cw, ch);
+      URL.revokeObjectURL(url);
+      coz({ veri: c.toDataURL('image/jpeg', kalite), w: cw, h: ch });
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); reddet(new Error('Resim açılamadı')); };
+    img.src = url;
+  });
+}
+function _sohbetAciklamaAl() {
+  var ta = document.getElementById('sohbet-metin'); if (!ta) return '';
+  var a = ta.value.trim().slice(0, 500); ta.value = ''; ta.style.height = 'auto'; _sohbetYaziyorBitir();
+  return a;
+}
+function sohbetFotoSecildi(inp) {
+  var f = inp.files && inp.files[0]; inp.value = '';
+  var ben = _benKim(); if (!f || !ben) return;
+  if (_sohbetGunlukEkSayisi() >= SOHBET_EK_GUNLUK) { toast('Bugünkü fotoğraf/dosya sınırına ulaştın'); return; }
+  if (!/^image\//.test(f.type) && !/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name)) { toast('Bu bir fotoğraf değil, 📄 Dosya gönder\'i kullan'); return; }
+  toast('📷 Fotoğraf gönderiliyor…');
+  var aciklama = _sohbetAciklamaAl();
+  Promise.all([_sohbetResimKucult(f, 1280, 0.75), _sohbetResimKucult(f, 480, 0.6)]).then(function(r) {
+    var buyuk = r[0], kucuk = r[1], id = _sohbetEkId(), t = Date.now();
+    var boyut = Math.round(buyuk.veri.length * 0.75);
+    return Promise.all([
+      SREF.child('dosyalar/' + id).set({ veri: buyuk.veri, kim: ben, t: t }),
+      SREF.child('kucuk/' + id).set(kucuk.veri)
+    ]).then(function() {
+      _sohbetKucuk[id] = kucuk.veri;
+      var ek = { id: id, tur: 'foto', w: buyuk.w, h: buyuk.h, boyut: boyut };
+      if (aciklama) ek.aciklama = aciklama;
+      return _sohbetMesajYolla({ kim: ben, metin: '📷 ' + (aciklama || 'Fotoğraf'), t: t, ek: ek });
+    });
+  }).catch(function(e) { toast('Fotoğraf gönderilemedi: ' + (e && e.message ? e.message : 'bağlantını kontrol et')); });
+}
+function sohbetDosyaSecildi(inp) {
+  var f = inp.files && inp.files[0]; inp.value = '';
+  var ben = _benKim(); if (!f || !ben) return;
+  if (_sohbetGunlukEkSayisi() >= SOHBET_EK_GUNLUK) { toast('Bugünkü fotoğraf/dosya sınırına ulaştın'); return; }
+  if (f.size > SOHBET_DOSYA_MAX) { toast('Dosya çok büyük (' + _sohbetBoyutYazi(f.size) + '). En fazla 2 MB gönderilebilir.'); return; }
+  toast('📄 Dosya gönderiliyor…');
+  var aciklama = _sohbetAciklamaAl();
+  var rd = new FileReader();
+  rd.onerror = function() { toast('Dosya okunamadı'); };
+  rd.onload = function() {
+    var id = _sohbetEkId(), t = Date.now(), ad = String(f.name || 'dosya').slice(0, 120);
+    SREF.child('dosyalar/' + id).set({ veri: rd.result, kim: ben, t: t, ad: ad }).then(function() {
+      var ek = { id: id, tur: 'dosya', ad: ad, boyut: f.size, mime: f.type || '' };
+      if (aciklama) ek.aciklama = aciklama;
+      return _sohbetMesajYolla({ kim: ben, metin: '📄 ' + (aciklama ? aciklama + ' · ' : '') + ad, t: t, ek: ek });
+    }).catch(function() { toast('Dosya gönderilemedi, bağlantını kontrol et'); });
+  };
+  rd.readAsDataURL(f);
+}
+// Sohbet balonundaki fotoğraf/dosya görünümü
+function _sohbetEkHtml(m, benim) {
+  var ek = m.ek; if (!ek) return '';
+  if (ek.tur === 'foto') {
+    var gw = 220, gh = Math.round(gw * ((ek.h || 3) / (ek.w || 4)));
+    if (gh > 300) { gh = 300; gw = Math.round(gh * ((ek.w || 4) / (ek.h || 3))); }
+    var ic = _sohbetKucuk[ek.id] ? '<img src="' + _sohbetKucuk[ek.id] + '" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:11px">' : '⏳ Fotoğraf yükleniyor…';
+    return '<div class="sohbet-foto" data-id="' + ek.id + '" onclick="event.stopPropagation();sohbetFotoAc(\'' + m.k + '\')" style="width:' + gw + 'px;max-width:100%;height:' + gh + 'px;border-radius:11px;background:#dfe8e2;display:flex;align-items:center;justify-content:center;color:var(--tx3);font-size:.8rem;margin:-4px -8px ' + (ek.aciklama ? '4px' : '0') + ';cursor:zoom-in;overflow:hidden">' + ic + '</div>';
+  }
+  var uzanti = (String(ek.ad || '').split('.').pop() || '').toUpperCase().slice(0, 5);
+  var simge = /PDF/.test(uzanti) ? '📕' : /XLS|CSV/.test(uzanti) ? '📗' : /DOC/.test(uzanti) ? '📘' : '📄';
+  return '<div onclick="event.stopPropagation();sohbetDosyaAc(\'' + m.k + '\')" style="display:flex;gap:10px;align-items:center;background:' + (benim ? 'rgba(255,255,255,.14)' : '#eef3ef') + ';border-radius:10px;padding:8px 10px;margin:-2px -3px ' + (ek.aciklama ? '5px' : '0') + ';cursor:pointer">' +
+    '<div style="font-size:1.8rem;line-height:1">' + simge + '</div><div style="min-width:0">' +
+    '<div style="font-weight:700;font-size:.88rem;overflow-wrap:anywhere">' + _sohbetEsc(ek.ad || 'Dosya') + '</div>' +
+    '<div style="font-size:.72rem;opacity:.75">' + (uzanti ? uzanti + ' · ' : '') + _sohbetBoyutYazi(ek.boyut || 0) + ' · dokun, aç</div></div></div>';
+}
+// Ekrana gelen fotoğrafların küçük hâlini yükle
+function _sohbetFotolariYukle() {
+  var liste = document.getElementById('sohbet-liste'); if (!liste) return;
+  var kutular = liste.querySelectorAll('.sohbet-foto');
+  var yukle = function(el) {
+    var id = el.getAttribute('data-id');
+    if (_sohbetKucuk[id]) { el.innerHTML = '<img src="' + _sohbetKucuk[id] + '" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:11px">'; return; }
+    if (_sohbetKucukYukleniyor[id]) return;
+    _sohbetKucukYukleniyor[id] = true;
+    SREF.child('kucuk/' + id).once('value').then(function(s) {
+      var v = s.val(); _sohbetKucukYukleniyor[id] = false;
+      if (!v) { el.textContent = 'Fotoğraf silinmiş'; return; }
+      _sohbetKucuk[id] = v;
+      document.querySelectorAll('.sohbet-foto[data-id="' + id + '"]').forEach(function(e2) { e2.innerHTML = '<img src="' + v + '" style="display:block;width:100%;height:100%;object-fit:cover;border-radius:11px">'; });
+    }).catch(function() { _sohbetKucukYukleniyor[id] = false; });
+  };
+  if (!('IntersectionObserver' in window)) { kutular.forEach(yukle); return; }
+  if (_sohbetGozcu) _sohbetGozcu.disconnect();
+  _sohbetGozcu = new IntersectionObserver(function(girdiler) {
+    girdiler.forEach(function(g) { if (g.isIntersecting) { _sohbetGozcu.unobserve(g.target); yukle(g.target); } });
+  }, { root: liste, rootMargin: '300px 0px' });
+  kutular.forEach(function(el) { if (_sohbetKucuk[el.getAttribute('data-id')]) yukle(el); else _sohbetGozcu.observe(el); });
+}
+function _sohbetDosyaGetir(id) {
+  return SREF.child('dosyalar/' + id).once('value').then(function(s) { var v = s.val(); if (!v || !v.veri) throw new Error('yok'); return v; });
+}
+function _dataUrlBlob(d) {
+  var p = String(d).split(','), mime = (p[0].match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+  var b = atob(p[1] || ''), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return new Blob([u], { type: mime });
+}
+var _sohbetFotoAcik = null;
+function sohbetFotoAc(k) {
+  var m = _sohbetMesajlar.filter(function(x) { return x.k === k; })[0]; if (!m || !m.ek) return;
+  _sohbetFotoAcik = m;
+  document.getElementById('foto-kim').textContent = m.kim.split(' ')[0];
+  document.getElementById('foto-zaman').textContent = _sohbetGunYazi(m.t) + ' ' + _sohbetSaat(m.t);
+  document.getElementById('foto-aciklama').textContent = m.ek.aciklama || '';
+  var img = document.getElementById('foto-resim');
+  img.src = _sohbetKucuk[m.ek.id] || '';
+  document.getElementById('foto-durum').textContent = '⏳ Yükleniyor…';
+  document.getElementById('ov-foto').style.display = 'flex';
+  _sohbetDosyaGetir(m.ek.id).then(function(v) {
+    if (_sohbetFotoAcik !== m) return;
+    img.src = v.veri; m._buyuk = v.veri; document.getElementById('foto-durum').textContent = '';
+  }).catch(function() { document.getElementById('foto-durum').textContent = 'Fotoğraf bulunamadı (silinmiş olabilir)'; });
+}
+function sohbetFotoKapat() { _sohbetFotoAcik = null; document.getElementById('ov-foto').style.display = 'none'; document.getElementById('foto-resim').src = ''; }
+function sohbetFotoKaydet() {
+  var m = _sohbetFotoAcik; if (!m || !m._buyuk) { toast('Fotoğraf henüz yüklenmedi'); return; }
+  var blob = _dataUrlBlob(m._buyuk), ad = 'pisti-' + m.ek.id + '.jpg';
+  try {
+    var dosya = new File([blob], ad, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [dosya] })) { navigator.share({ files: [dosya] }).catch(function() {}); return; }
+  } catch (e) {}
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; document.body.appendChild(a); a.click();
+  setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function sohbetDosyaAc(k) {
+  var m = _sohbetMesajlar.filter(function(x) { return x.k === k; })[0]; if (!m || !m.ek) return;
+  toast('📄 Dosya açılıyor…');
+  _sohbetDosyaGetir(m.ek.id).then(function(v) {
+    var blob = _dataUrlBlob(v.veri), ad = m.ek.ad || 'dosya';
+    try {
+      var dosya = new File([blob], ad, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [dosya] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) { navigator.share({ files: [dosya] }).catch(function() {}); return; }
+    } catch (e) {}
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ad; a.target = '_blank'; document.body.appendChild(a); a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
+  }).catch(function() { toast('Dosya bulunamadı (silinmiş olabilir)'); });
 }
 function sohbetMesajSil(k) {
   var m = _sohbetMesajlar.filter(function(x) { return x.k === k; })[0]; if (!m) return;
-  var sil = function() { SREF.child('mesajlar/' + k).remove().then(function() { toast('Mesaj silindi'); }).catch(function() { toast('Silinemedi'); }); };
+  var sil = function() { SREF.child('mesajlar/' + k).remove().then(function() { _sohbetEkSil(m.ek); toast('Mesaj silindi'); }).catch(function() { toast('Silinemedi'); }); };
   if (m.kim === _benKim()) { onaySor('Bu mesajını silmek istiyor musun?', sil); return; }
   onaySor(m.kim.split(' ')[0] + ' adlı kişinin mesajını silmek istiyor musun? (Şifre gerekir)', function() {
     sifreSor('Mesaj silmek için şifre:', function(sf) { if (sf === '2580') sil(); else toast('Yanlış şifre'); });
